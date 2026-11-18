@@ -23,6 +23,10 @@ from datetime import datetime, timedelta, timezone
 API = "https://api.github.com"
 
 
+class EmptyRepository(Exception):
+    """The repository has no commits yet (GitHub answers 409 Conflict)."""
+
+
 def api_get(path, token):
     req = urllib.request.Request(API + path, headers={
         "Accept": "application/vnd.github+json",
@@ -34,6 +38,8 @@ def api_get(path, token):
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as e:
+        if e.code == 409:
+            raise EmptyRepository(path) from None
         hint = " (set GITHUB_TOKEN for private repos or a higher rate limit)" if e.code in (403, 404) else ""
         sys.exit(f"GitHub API error {e.code} on {path}: {e.reason}{hint}")
 
@@ -55,7 +61,10 @@ def collect(repo, months, token):
     info = api_get(f"/repos/{repo}", token)
     languages = api_get(f"/repos/{repo}/languages", token)
     since = (datetime.now(timezone.utc) - timedelta(days=31 * months)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    commits = paged(f"/repos/{repo}/commits?since={since}", token)
+    try:
+        commits = paged(f"/repos/{repo}/commits?since={since}", token)
+    except EmptyRepository:
+        commits = []
     releases = api_get(f"/repos/{repo}/releases?per_page=5", token)
     return info, languages, commits, releases
 

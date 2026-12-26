@@ -64,13 +64,13 @@ class NotesTest(unittest.TestCase):
 class CollectTest(unittest.TestCase):
     def test_defaults_and_paging(self):
         def fake(path, token):
-            if path == "/repos/o/r":
-                return {"default_branch": "main"}
+            if path == "/repos/o/r/releases/latest":
+                return {"tag_name": "v/1"}
             self.assertTrue(path.startswith("/repos/o/r/compare/v%2F1...main?"))
             return {"total_commits": 4, "commits": COMMITS[:2] if path.endswith("page=1") else COMMITS[2:]}
 
-        with mock.patch("release_notes.api_try", return_value={"tag_name": "v/1"}), \
-                mock.patch("release_notes.api_get", side_effect=fake), \
+        with mock.patch("release_notes.api_try", side_effect=fake), \
+                mock.patch("release_notes.api_get", return_value={"default_branch": "main"}), \
                 mock.patch("release_notes.paged", return_value=PULLS):
             data = rn.collect("o/r", None, None, None)
         self.assertEqual((data["base"], data["head"], data["commits"]), ("v/1", "main", COMMITS))
@@ -78,6 +78,11 @@ class CollectTest(unittest.TestCase):
     def test_no_release_needs_from(self):
         with mock.patch("release_notes.api_try", return_value=None), self.assertRaises(SystemExit):
             rn.collect("o/r", None, None, None)
+
+    def test_unknown_version(self):
+        with mock.patch("release_notes.api_try", return_value=None), self.assertRaises(SystemExit) as caught:
+            rn.collect("o/r", "nope", "main", None)
+        self.assertIn("Cannot compare nope with main", caught.exception.code)
 
 
 if __name__ == "__main__":

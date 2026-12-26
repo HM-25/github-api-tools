@@ -2,13 +2,16 @@
 
 [![tests](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml)
 
-Small command-line tools built on the GitHub REST API. Python standard library only, no dependencies.
+Small command-line tools that check, summarise and watch GitHub repositories. The name comes from what they are built on: the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
 
 | Tool | What it does |
 |---|---|
 | [`repo_stats.py`](#repo_statspy) | Summarises one repository: basics, languages, commit activity, contributors, releases |
 | [`user_stats.py`](#user_statspy) | Summarises a user's public repositories: originals vs forks, stars, languages, activity |
 | [`repo_health.py`](#repo_healthpy) | Checks one repository, or every repository of a user or organization, for README, licence, security policy, CI and more |
+| [`release_watch.py`](#release_watchpy) | Lists new releases of the repositories you follow since the last check, and marks security fixes |
+| [`release_notes.py`](#release_notespy) | Drafts release notes from the pull requests and commits between two versions |
+| [`profile_readme.py`](#profile_readmepy) | Keeps a section of a profile README up to date with recent repositories |
 
 ## repo_stats.py
 
@@ -119,7 +122,7 @@ python repo_health.py some-org --json
 python repo_health.py some-org --fail-under 80   # exit 1 if any repository scores below 80
 ```
 
-`--fail-under` makes it usable as a CI step, for example a scheduled workflow that fails when a repository loses its security policy.
+`--fail-under` makes it usable as a CI step, for example a scheduled workflow that fails when a repository loses its security policy. This repository checks itself that way every Monday, see [`health.yml`](.github/workflows/health.yml).
 
 Example:
 
@@ -148,6 +151,110 @@ Most often missing: SECURITY.md (1), CONTRIBUTING (1), CI workflows (1), Recent 
 
 It needs 2 to 4 requests per repository, so a token is recommended for organizations with more than about 15 repositories.
 
+## release_watch.py
+
+Lists what was released in the repositories you follow since the last check. The first check of a repository only records its latest release, every later check lists what is new. Releases whose title or notes mention a security fix, a CVE or a GitHub advisory are marked `[security]`. That is a text match, so read the notes before relying on it.
+
+```bash
+python release_watch.py glpi-project/glpi pluginsGLPI/fields
+python release_watch.py --file repos.txt
+python release_watch.py --file repos.txt --since 2026-11-01 --markdown
+```
+
+`repos.txt` has one `owner/repo` per line, and `#` starts a comment.
+
+- The last check is saved in `.release_watch.json` in the current folder, `--state FILE` changes that
+- `--no-save` compares without updating the saved state
+- `--since DATE` lists everything from that date on and leaves the saved state alone
+- `--prereleases` includes prereleases, which are skipped by default
+
+Example:
+
+```
+octocat/app: 2 new
+  2026-12-05  1.0.9 [security]
+              https://github.com/octocat/app/releases/tag/1.0.9
+  2026-12-01  1.1.0
+              https://github.com/octocat/app/releases/tag/1.1.0
+
+octocat/library: up to date, latest 3.2.0 (2026-08-14)
+
+New releases: 2 | Repositories checked: 2
+```
+
+Only GitHub Releases are seen, not plain tags. At most the 100 latest releases per repository are compared.
+
+### API endpoints used
+
+- `GET /repos/{owner}/{repo}/releases`
+
+## release_notes.py
+
+Drafts release notes for everything between two versions. Without `--from` it starts at the latest release, without `--to` it ends at the default branch.
+
+- merged pull requests are listed once, without the commits inside them
+- commits pushed directly to the branch are listed on their own
+- entries are grouped into Security, Added, Changed, Fixed and Removed by the first word of the title
+
+```bash
+python release_notes.py owner/repo
+python release_notes.py owner/repo --from 1.0.0 --to 1.1.0
+python release_notes.py owner/repo --markdown > NOTES.md   # ready to paste into a GitHub Release
+```
+
+Example:
+
+```
+HM-25/github-api-tools | b31d1a7 to main
+Commits 4 | Merged pull requests 1
+
+Added
+  Add repo_health.py: repository and organization health checks (#1, HM-25)
+
+Changed
+  README: document user_stats.py, tests and CI (8c1d6fd, HM-25)
+
+Contributors: HM-25
+```
+
+For a pull request merged with "Rebase and merge", only its last commit is linked to it, the others are listed as direct commits. Pull requests are looked up among the 1000 most recently updated ones.
+
+### API endpoints used
+
+- `GET /repos/{owner}/{repo}`
+- `GET /repos/{owner}/{repo}/releases/latest`
+- `GET /repos/{owner}/{repo}/compare/{base}...{head}`
+- `GET /repos/{owner}/{repo}/pulls`
+
+## profile_readme.py
+
+Keeps a table of your most recently pushed repositories in your profile README. Forks, archived repositories and the profile repository itself are left out. Put these two markers where the table should go, everything outside them stays as it is:
+
+```
+<!-- repos:start -->
+<!-- repos:end -->
+```
+
+```bash
+python profile_readme.py octocat                      # print the list
+python profile_readme.py octocat --write README.md    # update the file
+python profile_readme.py octocat --check README.md    # exit 1 if it is out of date
+python profile_readme.py octocat --top 3 --exclude old-project --markdown
+```
+
+It only changes the local file. Committing it is up to you.
+
+Example section:
+
+| Repository | About | Language | Last push |
+|---|---|---|---|
+| [hello-world](https://github.com/octocat/hello-world) | My first repository | Python | 2026-12-01 |
+
+### API endpoints used
+
+- `GET /users/{username}`
+- `GET /users/{username}/repos`
+
 ## Authentication
 
 Public repositories work without a token, within GitHub's anonymous limit of 60 requests per hour. For private repositories or a higher limit, create a fine-grained personal access token (**Settings > Developer settings > Personal access tokens**) with read-only access and pass it in the environment:
@@ -171,6 +278,10 @@ They also run on every push and pull request through GitHub Actions (Python 3.10
 ## Requirements
 
 Python 3.10+
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for reporting a security problem.
 
 ## License
 

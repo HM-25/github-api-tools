@@ -46,6 +46,8 @@ def load_state(path):
         state = json.load(f)
     if not isinstance(state, dict):
         raise ValueError("expected a JSON object")
+    if not all(isinstance(date, str) for date in state.values()):
+        raise ValueError("expected a date for every repository")
     return state
 
 
@@ -160,10 +162,10 @@ def main():
     repos = list(args.repos)
     if args.file:
         try:
-            with open(args.file, encoding="utf-8") as f:
+            with open(args.file, encoding="utf-8-sig") as f:  # Windows editors may add a BOM
                 repos += parse_repo_list(f.read())
-        except OSError as e:
-            p.error(f"cannot read {args.file}: {e.strerror}")
+        except (OSError, ValueError) as e:
+            p.error(f"cannot read {args.file} as UTF-8 text: {e}")
     repos = unique(repos)
     if not repos:
         p.error("give at least one owner/repo, or --file")
@@ -194,7 +196,10 @@ def main():
 
     # Saved last, so a failed run never hides a release.
     if since is None and not args.no_save:
-        save_state(args.state, next_state(state, report))
+        try:
+            save_state(args.state, next_state(state, report))
+        except OSError as e:
+            sys.exit(f"Cannot save the state in {args.state}: {e}")
 
 
 if __name__ == "__main__":

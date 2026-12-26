@@ -33,6 +33,7 @@ CHECKS = [
     ("release", "Recent release"),
     ("active", "Recent activity"),
 ]
+SHARED = ("security", "contributing")  # an account can provide these for all its repositories
 
 
 def api_try(path, token):
@@ -54,24 +55,56 @@ def _has(names, *stems):
     return any(n == s or n.startswith(s + ".") for n in names for s in stems)
 
 
-def collect_repo(info, token):
-    """Fetch the file listings and latest release a repository's checks need (2 to 4 API calls)."""
-    repo = info["full_name"]
+def has_file(listing, *stems):
+    """True if the root, .github/ or docs/ holds a file named like one of the stems."""
+    return any(_has(names, *stems) for names in (listing["root"], *listing["folders"].values()))
+
+
+def collect_files(repo, token):
+    """List the root of a repository and the folders where GitHub looks for community files."""
     root = api_try(f"/repos/{repo}/contents", token)
     root_names = _names(root)
     folders = {}
     for folder in (".github", "docs"):
         if root_names.get(folder) == "dir":
             folders[folder] = _names(api_try(f"/repos/{repo}/contents/{folder}", token))
-    release = api_try(f"/repos/{repo}/releases/latest", token)
-    return {"info": info, "root": root_names, "folders": folders, "empty": root is None, "release": release}
+    return {"root": root_names, "folders": folders, "empty": root is None}
+
+
+def shared_files(owner, token):
+    """The community files an account shares with all its repositories through a public .github repository."""
+    info = api_try(f"/repos/{owner}/.github", token)
+    if info is None or info.get("private"):  # GitHub ignores a private one
+        return set()
+    listing = collect_files(f"{owner}/.github", token)
+    return {key for key in SHARED if has_file(listing, key)}
+
+
+def collect_repo(info, token, shared=None):
+    """Fetch what the checks of one repository need (2 to 4 API calls).
+
+    `shared` remembers the shared files per account, so they are looked up once
+    and only when a repository lacks its own.
+    """
+    repo, shared = info["full_name"], {} if shared is None else shared
+    owner, name = repo.lower().split("/")
+    data = {"info": info, **collect_files(repo, token),
+            "release": api_try(f"/repos/{repo}/releases/latest", token), "shared": set()}
+    if name == ".github":
+        if data["root"].get("profile") == "dir":  # the README shown on the account's page
+            data["folders"]["profile"] = _names(api_try(f"/repos/{repo}/contents/profile", token))
+    elif not all(has_file(data, key) for key in SHARED):
+        if owner not in shared:
+            shared[owner] = shared_files(repo.split("/")[0], token)
+        data["shared"] = shared[owner]
+    return data
 
 
 def evaluate(data, now=None, stale_days=365, release_days=365):
     """Turn the raw data for one repository into check results and a score."""
     now = now or datetime.now(timezone.utc)
-    info, root, folders = data["info"], data["root"], data["folders"]
-    gh, docs = folders.get(".github", {}), folders.get("docs", {})
+    info, root, gh = data["info"], data["root"], data["folders"].get(".github", {})
+    inherited = [key for key in SHARED if key in data.get("shared", ()) and not has_file(data, key)]
 
     def age_days(iso):
         if not iso:
@@ -83,10 +116,10 @@ def evaluate(data, now=None, stale_days=365, release_days=365):
     release_age = age_days(release.get("published_at")) if release else None
 
     results = {
-        "readme": _has(root, "readme") or _has(gh, "readme") or _has(docs, "readme"),
+        "readme": has_file(data, "readme"),
         "license": bool(info.get("license")) or _has(root, "license", "licence", "copying"),
-        "security": _has(root, "security") or _has(gh, "security") or _has(docs, "security"),
-        "contributing": _has(root, "contributing") or _has(gh, "contributing") or _has(docs, "contributing"),
+        "security": has_file(data, "security") or "security" in inherited,
+        "contributing": has_file(data, "contributing") or "contributing" in inherited,
         "gitignore": ".gitignore" in root,
         "ci": gh.get("workflows") == "dir",
         "description": bool((info.get("description") or "").strip()),
@@ -103,6 +136,7 @@ def evaluate(data, now=None, stale_days=365, release_days=365):
         "score": round(100 * passed / len(CHECKS)),
         "checks": results,
         "missing": [label for key, label in CHECKS if not results[key]],
+        "inherited": [label for key, label in CHECKS if key in inherited],
         "last_push": (info.get("pushed_at") or "")[:10],
         "latest_release": {"tag": release["tag_name"], "date": (release.get("published_at") or "")[:10]}
         if release else None,
@@ -148,7 +182,8 @@ def render_text(reports, details=False):
         out.append(f"{r['repo']:<{width}}  {r['score']:>3}%  {missing}{tag}")
         if details:
             for key, label in CHECKS:
-                out.append(f"    {'OK ' if r['checks'][key] else '-- '} {label}")
+                source = f" (from {r['repo'].split('/')[0]}/.github)" if label in r["inherited"] else ""
+                out.append(f"    {'OK ' if r['checks'][key] else '-- '} {label}{source}")
     s = summary(reports)
     out += ["", f"{_count(s['repos'])}, average score {s['average_score']}%"]
     if s["most_missing"]:
@@ -187,7 +222,8 @@ def main():
 
     token = os.environ.get("GITHUB_TOKEN")
     repos = list_repos(args.target, token, args.include_forks, args.include_archived)
-    reports = [evaluate(collect_repo(info, token), stale_days=args.stale_days, release_days=args.release_days)
+    shared = {}
+    reports = [evaluate(collect_repo(info, token, shared), stale_days=args.stale_days, release_days=args.release_days)
                for info in repos]
 
     if args.json:

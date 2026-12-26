@@ -1,6 +1,9 @@
 """Offline tests for the shared API helpers: what happens when GitHub refuses or cannot be reached."""
 
 import io
+import os
+import subprocess
+import sys
 import unittest
 import urllib.error
 from email.message import Message
@@ -48,6 +51,12 @@ class ApiErrorTest(unittest.TestCase):
         for code in (401, 403, 404, 429, 500):
             with self.subTest(code=code):
                 self.assertNotIn("s3cret", self.message(http_error(code), token="s3cret"))
+
+    def test_output_is_utf8_when_redirected(self):
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        run = subprocess.run([sys.executable, "-c", r"import repo_stats; print('\u017e \U0001f680')"],
+                             cwd=os.path.dirname(os.path.abspath(repo_stats.__file__)), env=env, capture_output=True)
+        self.assertEqual(run.stdout.decode("utf-8").strip(), "\u017e \U0001f680")
 
     def test_empty_repository(self):
         with mock.patch("urllib.request.urlopen", side_effect=http_error(409)), \

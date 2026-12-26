@@ -1,0 +1,22 @@
+name: health
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"  # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Check this repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python repo_health.py "$GITHUB_REPOSITORY" --details --fail-under 80

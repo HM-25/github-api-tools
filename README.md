@@ -8,6 +8,7 @@ Small command-line tools built on the GitHub REST API. Python standard library o
 |---|---|
 | [`repo_stats.py`](#repo_statspy) | Summarises one repository: basics, languages, commit activity, contributors, releases |
 | [`user_stats.py`](#user_statspy) | Summarises a user's public repositories: originals vs forks, stars, languages, activity |
+| [`repo_health.py`](#repo_healthpy) | Checks one repository, or every repository of a user or organization, for README, licence, security policy, CI and more |
 
 ## repo_stats.py
 
@@ -91,6 +92,61 @@ Recently pushed: walk-radio (2026-11-09), glpi_bugz (2026-11-09), OMNICOM-Digita
 
 - `GET /users/{username}`
 - `GET /users/{username}/repos`
+
+## repo_health.py
+
+Checks a repository, or every repository of a user or organization, for the basics and shows what is missing:
+
+| Check | Passes when |
+|---|---|
+| README | a README exists in the root, `.github/` or `docs/` |
+| LICENSE | GitHub detects a licence, or a LICENSE / COPYING file exists |
+| SECURITY.md | a security policy exists in the root, `.github/` or `docs/` |
+| CONTRIBUTING | contribution guidelines exist in the root, `.github/` or `docs/` |
+| .gitignore | a `.gitignore` exists in the root |
+| CI workflows | `.github/workflows/` exists |
+| Description | the repository has a description |
+| Recent release | the latest GitHub Release is at most `--release-days` old (default 365) |
+| Recent activity | the last push is at most `--stale-days` old (default 365) |
+
+Each repository gets a score (the share of checks passed), listed worst first, with a summary of what is missing most often. Forks and archived repositories are skipped unless you pass `--include-forks` or `--include-archived`.
+
+```bash
+python repo_health.py owner/repo --details
+python repo_health.py some-org
+python repo_health.py some-org --markdown > HEALTH.md
+python repo_health.py some-org --json
+python repo_health.py some-org --fail-under 80   # exit 1 if any repository scores below 80
+```
+
+`--fail-under` makes it usable as a CI step, for example a scheduled workflow that fails when a repository loses its security policy.
+
+Example:
+
+```
+HM-25/walk-radio   56%  missing: SECURITY.md, CONTRIBUTING, CI workflows, Recent release
+    OK  README
+    OK  LICENSE
+    --  SECURITY.md
+    --  CONTRIBUTING
+    OK  .gitignore
+    --  CI workflows
+    OK  Description
+    --  Recent release
+    OK  Recent activity
+
+1 repository, average score 56%
+Most often missing: SECURITY.md (1), CONTRIBUTING (1), CI workflows (1), Recent release (1)
+```
+
+### API endpoints used
+
+- `GET /repos/{owner}/{repo}` (single repository)
+- `GET /users/{username}`, then `GET /users/{username}/repos` or `GET /orgs/{org}/repos`
+- `GET /repos/{owner}/{repo}/contents` and `.../contents/{folder}` for `.github` and `docs`
+- `GET /repos/{owner}/{repo}/releases/latest`
+
+It needs 2 to 4 requests per repository, so a token is recommended for organizations with more than about 15 repositories.
 
 ## Authentication
 

@@ -18,10 +18,9 @@ import json
 import os
 import sys
 import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 
-from repo_stats import API, api_get, paged
+from repo_stats import api_get, explain, fetch, paged
 
 CHECKS = [
     ("readme", "README"),
@@ -38,20 +37,12 @@ CHECKS = [
 
 def api_try(path, token):
     """Like api_get, but returns None for 404 (a missing file or folder) instead of exiting."""
-    req = urllib.request.Request(API + path, headers={
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "github-api-tools/repo_health",
-        **({"Authorization": f"Bearer {token}"} if token else {}),
-    })
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.load(resp)
+        return fetch(path, token)
     except urllib.error.HTTPError as e:
         if e.code in (404, 409):
             return None
-        hint = " (set GITHUB_TOKEN for private repos or a higher rate limit)" if e.code == 403 else ""
-        sys.exit(f"GitHub API error {e.code} on {path}: {e.reason}{hint}")
+        sys.exit(explain(path, e, token))
 
 
 def _names(listing):

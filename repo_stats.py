@@ -22,26 +22,56 @@ from datetime import datetime, timedelta, timezone
 
 API = "https://api.github.com"
 
+# With > on Windows, output uses an old code page that cannot hold every character.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 
 class EmptyRepository(Exception):
     """The repository has no commits yet (GitHub answers 409 Conflict)."""
 
 
-def api_get(path, token):
+def fetch(path, token):
+    """GET a path of the API and return the parsed JSON. HTTP errors are left to the caller."""
     req = urllib.request.Request(API + path, headers={
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "github-api-tools/repo_stats",
+        "User-Agent": "github-api-tools",
         **({"Authorization": f"Bearer {token}"} if token else {}),
     })
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.load(resp)
+    except urllib.error.HTTPError:
+        raise
+    except OSError as e:  # no network, DNS failure, timeout, dropped connection
+        sys.exit(f"Cannot reach the GitHub API: {getattr(e, 'reason', None) or e}")
+
+
+def explain(path, e, token):
+    """Turn an HTTP error into a message that says what to do about it."""
+    if e.code == 401:
+        return "GitHub rejected the token in GITHUB_TOKEN: it is wrong, expired or revoked"
+    if e.code in (403, 429):
+        advice = "" if token else ". Set GITHUB_TOKEN to raise the limit from 60 to 5000 requests per hour"
+        if e.headers.get("X-RateLimit-Remaining") == "0":
+            reset = datetime.fromtimestamp(int(e.headers.get("X-RateLimit-Reset", 0))).strftime("%H:%M")
+            return f"GitHub API rate limit reached, try again after {reset}{advice}"
+        if e.code == 429 or e.headers.get("Retry-After"):
+            return f"GitHub asks to slow down, try again in {e.headers.get('Retry-After', '60')} seconds{advice}"
+    hint = ""
+    if e.code in (403, 404):
+        hint = " (the token may not have access to it)" if token else " (private repositories need GITHUB_TOKEN)"
+    return f"GitHub API error {e.code} on {path}: {e.reason}{hint}"
+
+
+def api_get(path, token):
+    try:
+        return fetch(path, token)
     except urllib.error.HTTPError as e:
         if e.code == 409:
             raise EmptyRepository(path) from None
-        hint = " (set GITHUB_TOKEN for private repos or a higher rate limit)" if e.code in (403, 404) else ""
-        sys.exit(f"GitHub API error {e.code} on {path}: {e.reason}{hint}")
+        sys.exit(explain(path, e, token))
 
 
 def paged(path, token, limit=1000):

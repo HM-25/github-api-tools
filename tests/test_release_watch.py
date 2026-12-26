@@ -104,6 +104,26 @@ class MainTest(unittest.TestCase):
                 self.run_main("o/r", "--state", path)
             with open(path) as f:
                 self.assertEqual(f.read(), "{")
+            with open(path, "w") as f:
+                f.write('{"o/r": 5}')
+            with self.assertRaises(SystemExit):
+                self.run_main("o/r", "--state", path)
+
+    def test_state_that_cannot_be_saved(self):
+        with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit) as caught:
+            self.run_main("o/r", "--state", os.path.join(d, "missing", "state.json"))
+        self.assertIn("Cannot save the state", caught.exception.code)
+
+    def test_repo_file_from_windows(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "repos.txt")
+            with open(path, "wb") as f:
+                f.write(b"\xef\xbb\xbfo/r\r\na/b\r\n")
+            self.assertIn("Repositories checked: 2", self.run_main("--file", path, "--no-save"))
+            with open(path, "wb") as f:
+                f.write("o/r".encode("utf-16"))
+            with self.assertRaises(SystemExit):
+                self.run_main("--file", path, "--no-save")
 
     def test_bad_arguments(self):
         for argv in ([], ["nope"], ["o/r/x"], ["o/r", "--since", "yesterday"], ["--file", "/no/such/file"]):

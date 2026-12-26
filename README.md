@@ -102,15 +102,17 @@ Checks a repository, or every repository of a user or organization, for the basi
 
 | Check | Passes when |
 |---|---|
-| README | a README exists in the root, `.github/` or `docs/` |
+| README | a README exists in the root, `.github/` or `docs/`, or in `profile/` for a repository named `.github` |
 | LICENSE | GitHub detects a licence, or a LICENSE / COPYING file exists |
-| SECURITY.md | a security policy exists in the root, `.github/` or `docs/` |
-| CONTRIBUTING | contribution guidelines exist in the root, `.github/` or `docs/` |
+| SECURITY.md | a security policy exists in the root, `.github/` or `docs/`, or is shared by the account |
+| CONTRIBUTING | contribution guidelines exist in the root, `.github/` or `docs/`, or are shared by the account |
 | .gitignore | a `.gitignore` exists in the root |
 | CI workflows | `.github/workflows/` exists |
 | Description | the repository has a description |
 | Recent release | the latest GitHub Release is at most `--release-days` old (default 365) |
 | Recent activity | the last push is at most `--stale-days` old (default 365) |
+
+An account can share SECURITY.md and CONTRIBUTING with all its repositories by putting them in a public repository named `.github`. GitHub shows them wherever a repository has no file of its own, so they count here too. `--details` marks them, for example `SECURITY.md (from some-org/.github)`.
 
 Each repository gets a score (the share of checks passed), listed worst first, with a summary of what is missing most often. Forks and archived repositories are skipped unless you pass `--include-forks` or `--include-archived`.
 
@@ -147,9 +149,10 @@ Most often missing: SECURITY.md (1), CONTRIBUTING (1), CI workflows (1), Recent 
 - `GET /repos/{owner}/{repo}` (single repository)
 - `GET /users/{username}`, then `GET /users/{username}/repos` or `GET /orgs/{org}/repos`
 - `GET /repos/{owner}/{repo}/contents` and `.../contents/{folder}` for `.github` and `docs`
+- `GET /repos/{owner}/.github` and its contents, once per account, for shared files
 - `GET /repos/{owner}/{repo}/releases/latest`
 
-It needs 2 to 4 requests per repository, so a token is recommended for organizations with more than about 15 repositories.
+It needs 2 to 4 requests per repository, plus up to 4 per account for shared files, so a token is recommended for organizations with more than about 15 repositories.
 
 ## release_watch.py
 

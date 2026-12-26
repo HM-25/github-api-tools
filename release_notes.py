@@ -50,7 +50,9 @@ def collect(repo, base, head, token):
     span = f"/repos/{repo}/compare/{quote(base, safe='')}...{quote(head, safe='')}"
     commits, page = [], 1
     while True:
-        batch = api_get(f"{span}?per_page=100&page={page}", token)
+        batch = api_try(f"{span}?per_page=100&page={page}", token)
+        if batch is None:
+            sys.exit(f"Cannot compare {base} with {head} in {repo}: check that both exist")
         commits += batch["commits"]
         if not batch["commits"] or len(commits) >= batch["total_commits"]:
             break

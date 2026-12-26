@@ -138,7 +138,7 @@ class CollectRepoTest(unittest.TestCase):
         }
         with mock.patch("repo_health.api_try", side_effect=lambda path, token: answers[path]) as get:
             d = repo_health.collect_repo(INFO, None)
-        self.assertEqual(get.call_count, 3)
+        self.assertEqual(get.call_count, 3)  # has its own files, so the shared ones are not looked up
         self.assertEqual(set(d["folders"]), {".github"})
         self.assertFalse(d["empty"])
 
@@ -147,6 +147,57 @@ class CollectRepoTest(unittest.TestCase):
             d = repo_health.collect_repo(INFO, None)
         self.assertTrue(d["empty"])
         self.assertEqual(d["folders"], {})
+
+
+class SharedFilesTest(unittest.TestCase):
+    """SECURITY.md and CONTRIBUTING from the account's public .github repository."""
+
+    def check(self, *names, private=False, own=(), extra=None):
+        def file(name):
+            return {"name": name, "type": "file"}
+
+        answers = {
+            "/repos/Octo/.github": {"private": private},
+            "/repos/Octo/.github/contents": [{"name": "profile", "type": "dir"}, {"name": "docs", "type": "dir"}],
+            "/repos/Octo/.github/contents/docs": [file(n) for n in names],
+            "/repos/Octo/.github/contents/profile": [file("README.md")],
+            "/repos/Octo/a/contents": [file("README.md"), *(file(n) for n in own)],
+            "/repos/Octo/b/contents": [file("README.md")],
+            **(extra or {}),
+        }
+        shared = {}
+        with mock.patch("repo_health.api_try", side_effect=lambda path, token: answers.get(path)) as get:
+            reports = [repo_health.evaluate(
+                repo_health.collect_repo(dict(INFO, full_name=f"Octo/{name}"), None, shared), now=NOW)
+                for name in ("a", "b", ".github")]
+        self.lookups = [c.args[0] for c in get.call_args_list].count("/repos/Octo/.github")
+        return reports
+
+    def test_shared_files_count_and_are_looked_up_once(self):
+        a, b, _ = self.check("SECURITY.md", "CONTRIBUTING.md")
+        for r in (a, b):
+            self.assertTrue(r["checks"]["security"] and r["checks"]["contributing"])
+            self.assertEqual(r["inherited"], ["SECURITY.md", "CONTRIBUTING"])
+        self.assertEqual(self.lookups, 1)
+        self.assertIn("OK  SECURITY.md (from Octo/.github)", repo_health.render_text([a], details=True))
+
+    def test_own_file_is_not_marked_as_shared(self):
+        a, _, _ = self.check("SECURITY.md", own=["SECURITY.md"])
+        self.assertEqual(a["inherited"], [])
+        self.assertIn("CONTRIBUTING", a["missing"])
+
+    def test_private_github_repository_does_not_count(self):
+        a, _, _ = self.check("SECURITY.md", private=True)
+        self.assertIn("SECURITY.md", a["missing"])
+
+    def test_no_github_repository(self):
+        a, _, _ = self.check(extra={"/repos/Octo/.github": None})
+        self.assertIn("SECURITY.md", a["missing"])
+
+    def test_profile_readme_counts_for_the_github_repository_only(self):
+        _, _, dot = self.check("SECURITY.md")
+        self.assertTrue(dot["checks"]["readme"] and dot["checks"]["security"])
+        self.assertEqual(dot["inherited"], [])
 
 
 class RenderTest(unittest.TestCase):

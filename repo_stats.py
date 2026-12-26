@@ -22,6 +22,10 @@ from datetime import datetime, timedelta, timezone
 
 API = "https://api.github.com"
 
+# With > on Windows, output uses an old code page that cannot hold every character.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 
 class EmptyRepository(Exception):
     """The repository has no commits yet (GitHub answers 409 Conflict)."""

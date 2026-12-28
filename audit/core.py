@@ -24,6 +24,19 @@ CONFIG = ".repo-audit.json"
 
 # Rules that only make sense when several people work on a repository. --solo leaves them out.
 TEAM = {"code-of-conduct", "codeowners", "issue-template", "pull-request-template", "contributing", "signed-commits"}
+# Rules about security. They get a grade of their own, and --security shows nothing else.
+SECURITY = set("""
+    security-policy branch-protection security-features dependabot
+    script-injection pull-request-target printed-secrets workflow-permissions pinned-actions pinned-github-actions self-hosted
+    secrets passwords sensitive-files hidden-text programs dumps remote-scripts plain-http private-addresses
+    history-secrets history-files history-messages
+    flow-sql flow-output flow-files flow-shell flow-redirect tls-off weak-random debug-mode open-cors twig-raw script-integrity
+    open-network container-rights docker-secrets docker-user docker-host web-storage-tokens
+    php-eval php-output php-sql php-sql-variables php-include php-shell php-unserialize php-password php-extract
+    js-eval js-html sh-permissions glpi-rights glpi-csrf wp-nonce wp-capability wp-sql wp-direct-access
+    py-eval py-shell py-unsafe-load py-tls py-sql py-temp-file py-weak-hash py-random py-extract py-assert
+    vulnerable-packages vulnerable-packages-minor install-scripts unsafe-sources
+""".split())
 # A repository named .github only holds the profile page and files for the other repositories.
 NOT_FOR_PROFILES = {"readme-content", "license", "gitignore", "gitattributes", "editorconfig", "ci", "changelog", "release", "codeowners"}
 

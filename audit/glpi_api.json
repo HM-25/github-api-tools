@@ -1,0 +1,1762 @@
+{
+"deprecated": {
+"CommonITILSatisfaction::showSatisactionForm()": [
+12,
+"CommonITILSatisfaction::showSatisfactionForm()"
+],
+"DBConnection::switchToMaster()": [
+12,
+""
+],
+"DBConnection::switchToSlave()": [
+12,
+""
+],
+"DBSlave": [
+12,
+""
+],
+"DBmysql::$slave": [
+12,
+""
+],
+"DBmysql::isSlave()": [
+12,
+""
+],
+"GLPI_FORCE_MAIL": [
+11,
+""
+],
+"GLPI_PLUGINS_PATH": [
+11,
+""
+],
+"Glpi\\Application\\Environment::shouldAddExtraCypressDataDuringInstallation()": [
+11,
+""
+],
+"Glpi\\Application\\Environment::shouldAddExtraE2EDataDuringInstallation()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::getAll()": [
+11,
+""
+],
+"Glpi\\Features\\Inventoriable::displayAgentInformation()": [
+12,
+""
+],
+"Glpi\\Features\\Inventoriable::showInventoryInfo()": [
+12,
+""
+],
+"Glpi\\Toolbox\\IPUtilities::isCidrMatch()": [
+12,
+"Glpi\\Toolbox\\IPUtilities::isIPInList()"
+],
+"Glpi\\Toolbox\\IPUtilities::isTrustedReverseProxy()": [
+12,
+"Symfony\\Component\\HttpFoundation\\Request::isFromTrustedProxy()"
+],
+"Glpi\\Toolbox\\Sanitizer::dbEscape()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::dbEscapeRecursive()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::dbUnescape()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::dbUnescapeRecursive()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::decodeHtmlSpecialChars()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::decodeHtmlSpecialCharsRecursive()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::encodeHtmlSpecialChars()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::encodeHtmlSpecialCharsRecursive()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::getVerbatimValue()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::isDbEscaped()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::isHtmlEncoded()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::isNsClassOrCallableIdentifier()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::sanitize()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer::unsanitize()": [
+11,
+""
+],
+"HookManager::enableCSRF()": [
+11,
+""
+],
+"Html::addConfirmationOnAction()": [
+12,
+""
+],
+"Html::getConfirmationOnActionScript()": [
+12,
+""
+],
+"Html::link()": [
+12,
+""
+],
+"Html::printCleanArray()": [
+12,
+""
+],
+"Knowbase": [
+12,
+""
+],
+"KnowbaseItem::SEEALL": [
+12,
+""
+],
+"KnowbaseItem::searchForm()": [
+12,
+""
+],
+"KnowbaseItem::showList()": [
+12,
+""
+],
+"KnowbaseItem::showRecentPopular()": [
+12,
+""
+],
+"MAIL_SMTPSSL": [
+11,
+""
+],
+"MAIL_SMTPTLS": [
+11,
+""
+],
+"Session::checkCSRF()": [
+12,
+""
+],
+"Session::cleanCSRFTokens()": [
+12,
+""
+],
+"Session::getNewCSRFToken()": [
+12,
+""
+],
+"Session::validateCSRF()": [
+12,
+""
+],
+"User::loadMinimalSession()": [
+12,
+""
+],
+"contructListFromTree()": [
+12,
+""
+],
+"contructTreeFromList()": [
+12,
+""
+],
+"countElementsInTableForMyEntities()": [
+12,
+""
+],
+"csrf_token()": [
+12,
+""
+],
+"escapeMarkupText()": [
+12,
+""
+],
+"getAjaxCsrfToken()": [
+12,
+""
+],
+"getTreeForItem()": [
+12,
+""
+],
+"getTreeValueName()": [
+12,
+""
+],
+"get_hour_from_sql()": [
+12,
+""
+],
+"showHideDiv()": [
+12,
+""
+],
+"toogle()": [
+12,
+""
+]
+},
+"removed": {
+"$AJAX_INCLUDE": [
+11,
+""
+],
+"$CFG_GLPI_PLUGINS": [
+11,
+""
+],
+"$DBCONNECTION_REQUIRED": [
+11,
+"DBConnection::getReadConnection()"
+],
+"$GLPI": [
+11,
+""
+],
+"$LANG": [
+11,
+""
+],
+"$PLUGINS_EXCLUDED": [
+11,
+""
+],
+"$SECURITY_STRATEGY": [
+11,
+""
+],
+"$SQLLOGGER": [
+11,
+""
+],
+"Ajax::updateItemOnInputTextEvent()": [
+11,
+""
+],
+"Appliance::getMassiveActionsForItemtype()": [
+11,
+""
+],
+"Auth::getErr()": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_DELETE": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_DISABLE": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_DISABLEANDDELETEGROUPS": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_DISABLEANDWITHDRAWDYNINFO": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_PRESERVE": [
+12,
+""
+],
+"AuthLDAP::DELETED_USER_WITHDRAWDYNINFO": [
+12,
+""
+],
+"AuthLDAP::displayLdapFilter()": [
+11,
+""
+],
+"AuthLDAP::dropdownUserDeletedActions()": [
+11,
+""
+],
+"AuthLDAP::dropdownUserRestoredActions()": [
+11,
+""
+],
+"AuthLDAP::getDefault()": [
+11,
+""
+],
+"AuthLDAP::getLdapDeletedUserActionOptions()": [
+11,
+""
+],
+"AuthLDAP::ldapChooseDirectory()": [
+11,
+""
+],
+"AuthLDAP::manageValuesInSession()": [
+11,
+""
+],
+"AuthLDAP::showDateRestrictionForm()": [
+11,
+""
+],
+"Cartridge::getNotificationParameters()": [
+11,
+""
+],
+"CartridgeItem::showDebug()": [
+11,
+""
+],
+"Certificate::showDebug()": [
+11,
+""
+],
+"Change::showDebug()": [
+11,
+""
+],
+"Change_Item::showForChange()": [
+11,
+""
+],
+"CommonDBTM::$deduplicate_queued_notifications": [
+11,
+""
+],
+"CommonDBTM::$fkfield": [
+11,
+""
+],
+"CommonDBTM::cleanLockedsOnAdd()": [
+11,
+""
+],
+"CommonDBTM::getCacheKeyForFriendlyName()": [
+11,
+""
+],
+"CommonDBTM::getSNMPCredential()": [
+11,
+""
+],
+"CommonDBTM::hasSavedInput()": [
+11,
+""
+],
+"CommonDBTM::showDebugInfo()": [
+11,
+""
+],
+"CommonDevice::title()": [
+11,
+""
+],
+"CommonDropdown::$first_level_menu": [
+11,
+""
+],
+"CommonDropdown::displayHeader()": [
+11,
+""
+],
+"CommonGLPI::getAvailableDisplayOptions()": [
+11,
+""
+],
+"CommonGLPI::getDisplayOptions()": [
+11,
+""
+],
+"CommonGLPI::getDisplayOptionsLink()": [
+11,
+""
+],
+"CommonGLPI::showDislayOptions()": [
+11,
+""
+],
+"CommonGLPI::updateDisplayOptions()": [
+11,
+""
+],
+"CommonITILActor::showSupplierNotificationForm()": [
+11,
+""
+],
+"CommonITILActor::showUserNotificationForm()": [
+11,
+""
+],
+"CommonITILObject::$userentity_oncreate": [
+11,
+""
+],
+"CommonITILObject::assign()": [
+12,
+""
+],
+"CommonITILObject::getAssignName()": [
+11,
+""
+],
+"CommonITILObject::getContentTemplatesParametersClass()": [
+11,
+""
+],
+"CommonITILObject::isValidator()": [
+11,
+""
+],
+"CommonITILObject::showActorAddFormOnCreate()": [
+11,
+""
+],
+"CommonITILObject::showSatisfactionTabContent()": [
+12,
+""
+],
+"CommonITILValidation::alreadyExists()": [
+11,
+""
+],
+"CommonITILValidation::getTicketStatusNumber()": [
+11,
+""
+],
+"CommonITILValidation::getValidationStats()": [
+11,
+""
+],
+"CommonTreeDropdown::sanitizeSeparatorInCompletename()": [
+11,
+""
+],
+"CommonTreeDropdown::unsanitizeSeparatorInCompletename()": [
+11,
+""
+],
+"ComputerAntivirus": [
+12,
+""
+],
+"ComputerAntivirus::showForComputer()": [
+11,
+""
+],
+"ComputerVirtualMachine": [
+12,
+""
+],
+"ComputerVirtualMachine::showForComputer()": [
+11,
+""
+],
+"Computer_Item::countForAll()": [
+11,
+""
+],
+"Computer_Item::disconnectForItem()": [
+11,
+""
+],
+"Computer_Item::dropdownAllConnect()": [
+11,
+""
+],
+"Computer_Item::showForComputer()": [
+11,
+""
+],
+"Computer_Item::showForItem()": [
+11,
+""
+],
+"Config::detectRootDoc()": [
+11,
+""
+],
+"Config::getCurrentDBVersion()": [
+11,
+""
+],
+"Config::getLibraries()": [
+11,
+""
+],
+"Config::getLibraryDir()": [
+11,
+""
+],
+"Config::showDebug()": [
+11,
+""
+],
+"Config::showFormDBSlave()": [
+12,
+""
+],
+"Config::showFormSecurity()": [
+12,
+""
+],
+"Config::showLibrariesInformation()": [
+11,
+""
+],
+"Config::validatePassword()": [
+11,
+""
+],
+"Consumable::showAddForm()": [
+11,
+""
+],
+"Consumable::showForConsumableItem()": [
+11,
+""
+],
+"ConsumableItem::showDebug()": [
+11,
+""
+],
+"Contract::commonListHeader()": [
+11,
+""
+],
+"Contract::getContractRenewalIDByName()": [
+11,
+""
+],
+"Contract::showDebug()": [
+11,
+""
+],
+"Contract::showShort()": [
+11,
+""
+],
+"DBConnection::PROPERTY_SLAVE": [
+12,
+""
+],
+"DBConnection::createDBSlaveConfig()": [
+12,
+""
+],
+"DBConnection::createSlaveConnectionFile()": [
+12,
+""
+],
+"DBConnection::deleteDBSlaveConfig()": [
+12,
+""
+],
+"DBConnection::displayMySQLError()": [
+11,
+""
+],
+"DBConnection::getDBSlaveConf()": [
+12,
+""
+],
+"DBConnection::isDBSlaveActive()": [
+12,
+""
+],
+"DBConnection::saveDBSlaveConf()": [
+12,
+""
+],
+"DBmysql::deleteOrDie()": [
+12,
+"DBmysql::delete()"
+],
+"DBmysql::doQueryOrDie()": [
+12,
+"DBmysql::doQuery()"
+],
+"DBmysql::error": [
+11,
+""
+],
+"DBmysql::getLastQueryWarnings()": [
+11,
+""
+],
+"DBmysql::guessTimezone()": [
+12,
+""
+],
+"DBmysql::insertOrDie()": [
+12,
+"DBmysql::insert()"
+],
+"DBmysql::query()": [
+12,
+""
+],
+"DBmysql::queryOrDie()": [
+12,
+""
+],
+"DBmysql::truncate()": [
+12,
+""
+],
+"DBmysql::truncateOrDie()": [
+12,
+""
+],
+"DBmysql::updateOrDie()": [
+12,
+"DBmysql::update()"
+],
+"DbUtils::closeDBConnections()": [
+11,
+""
+],
+"DbUtils::regenerateTreeCompleteName()": [
+11,
+""
+],
+"DisplayPreference::showFormGlobal": [
+11,
+""
+],
+"DisplayPreference::showFormPerso": [
+11,
+""
+],
+"Document::getImage()": [
+11,
+""
+],
+"Document::send()": [
+12,
+""
+],
+"Document::showUploadedFilesDropdown()": [
+11,
+""
+],
+"Document::uploadDocument()": [
+11,
+""
+],
+"Document_Item::showSimpleAddForItem()": [
+11,
+""
+],
+"Dropdown::showAdvanceDateRestrictionSwitch()": [
+11,
+""
+],
+"DropdownTranslation::canBeTranslated()": [
+11,
+""
+],
+"DropdownTranslation::getTranslationByName()": [
+11,
+""
+],
+"DropdownTranslation::isDropdownTranslationActive()": [
+11,
+""
+],
+"Entity::cleanEntitySelectorCache()": [
+11,
+""
+],
+"Entity::getDefaultContractValues()": [
+11,
+""
+],
+"Entity::title()": [
+11,
+""
+],
+"FieldUnicity::checkBeforeInsert()": [
+11,
+""
+],
+"FieldUnicity::showDebug()": [
+11,
+""
+],
+"GLPI::getErrorHandler()": [
+11,
+""
+],
+"GLPI::getLogLevel()": [
+11,
+""
+],
+"GLPI::initErrorHandler()": [
+11,
+""
+],
+"GLPI::initLogger()": [
+11,
+""
+],
+"GLPI_DEMO_MODE": [
+11,
+""
+],
+"GLPI_DUMP_DIR": [
+11,
+""
+],
+"GLPI_SERVERSIDE_URL_ALLOWLIST": [
+12,
+"GLPI_SERVERSIDE_URL_ALLOWED_PRIVATE_NETWORKS_CONTEXTS"
+],
+"GLPI_SQL_DEBUG": [
+11,
+""
+],
+"GLPI_USE_CSRF_CHECK": [
+11,
+""
+],
+"Glpi\\Api\\API::returnSanitizedContent()": [
+11,
+""
+],
+"Glpi\\Api\\API::showDebug()": [
+11,
+""
+],
+"Glpi\\Application\\ErrorHandler": [
+11,
+""
+],
+"Glpi\\Application\\View\\Extension\\DataHelpersExtension::getVerbatimValue()": [
+12,
+""
+],
+"Glpi\\Application\\View\\Extension\\PluginExtension::getPluginWebDir()": [
+12,
+""
+],
+"Glpi\\Cache\\CacheManager::getInstallerCacheInstance()": [
+11,
+""
+],
+"Glpi\\Console\\Command\\ForceNoPluginsOptionCommandInterface": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::dates()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::dates_mod()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::displayList()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::field()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::group_tech()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::itilcategory()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::location()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::manufacturer()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::requesttype()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::state()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::tickettype()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Filter::user_tech()": [
+11,
+""
+],
+"Glpi\\Dashboard\\Widget::getCssGradientPalette()": [
+11,
+""
+],
+"Glpi\\Dashoboard\\Filter::getAll()": [
+12,
+""
+],
+"Glpi\\Debug\\Toolbar": [
+11,
+""
+],
+"Glpi\\Event::showList()": [
+11,
+""
+],
+"Glpi\\Features\\DCBreadcrumb::getDcBreadcrumb()": [
+11,
+""
+],
+"Glpi\\Features\\DCBreadcrumb::getDcBreadcrumbSpecificValueToDisplay()": [
+11,
+""
+],
+"Glpi\\Features\\DCBreadcrumb::isEnclosurePart()": [
+11,
+""
+],
+"Glpi\\Features\\DCBreadcrumb::isRackPart()": [
+11,
+""
+],
+"Glpi\\Http\\Response::send()": [
+12,
+""
+],
+"Glpi\\Http\\Response::sendContent()": [
+12,
+""
+],
+"Glpi\\Http\\Response::sendError()": [
+12,
+""
+],
+"Glpi\\Http\\Response::sendHeaders()": [
+12,
+""
+],
+"Glpi\\Inventory\\Asset\\Software::getCompareKey()": [
+12,
+""
+],
+"Glpi\\Inventory\\Conf::importFile()": [
+11,
+""
+],
+"Glpi\\Plugin\\Hook::CSRF_COMPLIANT": [
+12,
+""
+],
+"Glpi\\Plugin\\Hook::SHOW_IN_TIMELINE": [
+12,
+""
+],
+"Glpi\\Plugin\\HookManager::enableCSRF()": [
+12,
+""
+],
+"Glpi\\Socket::executeAddMulti()": [
+11,
+""
+],
+"Glpi\\Socket::showNetworkPortForm()": [
+11,
+""
+],
+"Glpi\\System\\Requirement\\DataDirectoriesProtectedPath": [
+11,
+""
+],
+"Glpi\\System\\Requirement\\MysqliMysqlnd": [
+11,
+""
+],
+"Glpi\\System\\Requirement\\ProtectedWebAccess": [
+11,
+""
+],
+"Glpi\\System\\Requirement\\SafeDocumentRoot": [
+11,
+""
+],
+"Glpi\\System\\Status\\StatusChecker::getFullStatus()": [
+11,
+""
+],
+"Glpi\\Toolbox\\Sanitizer": [
+12,
+""
+],
+"Group::title()": [
+11,
+""
+],
+"Html::ajaxFooter()": [
+12,
+""
+],
+"Html::autocompletionTextField()": [
+11,
+""
+],
+"Html::changeProgressBarMessage()": [
+12,
+""
+],
+"Html::changeProgressBarPosition()": [
+12,
+""
+],
+"Html::clean()": [
+11,
+""
+],
+"Html::cleanInputText()": [
+12,
+""
+],
+"Html::cleanPostForTextArea()": [
+12,
+""
+],
+"Html::closeArrowMassives()": [
+11,
+""
+],
+"Html::createProgressBar()": [
+12,
+""
+],
+"Html::displayAccessDeniedPage()": [
+11,
+""
+],
+"Html::displayAjaxMessageAfterRedirect()": [
+11,
+""
+],
+"Html::displayDebugInfos()": [
+12,
+""
+],
+"Html::displayErrorAndDie()": [
+12,
+""
+],
+"Html::displayItemNotFoundPage()": [
+11,
+""
+],
+"Html::displayNotFoundError()": [
+12,
+""
+],
+"Html::displayProgressBar()": [
+12,
+""
+],
+"Html::displayRightError()": [
+12,
+""
+],
+"Html::entities_deep()": [
+12,
+""
+],
+"Html::entity_decode_deep()": [
+12,
+""
+],
+"Html::glpi_flush()": [
+12,
+""
+],
+"Html::jsConfirmCallback()": [
+11,
+""
+],
+"Html::jsGetDropdownValue()": [
+12,
+""
+],
+"Html::jsGetElementbyID()": [
+12,
+""
+],
+"Html::jsHide()": [
+11,
+""
+],
+"Html::jsSetDropdownValue()": [
+12,
+""
+],
+"Html::jsShow()": [
+11,
+""
+],
+"Html::openArrowMassives()": [
+11,
+""
+],
+"Html::progressBar()": [
+12,
+""
+],
+"Html::showTimeField()": [
+11,
+""
+],
+"IPNetwork::recreateTree()": [
+11,
+""
+],
+"IPNetwork::title()": [
+11,
+""
+],
+"ITILFollowup::ADDALLTICKET": [
+12,
+"ITILFollowup::ADDALLITEM"
+],
+"ITILFollowup::ADDGROUPTICKET": [
+12,
+"ITILFollowup::ADD_AS_GROUP"
+],
+"ITILFollowup::ADDMYTICKET": [
+12,
+"ITILFollowup::ADDMY"
+],
+"ITILTemplate::getSimplifiedInterfaceFields()": [
+11,
+""
+],
+"Impact::buildNetwork()": [
+11,
+""
+],
+"Infocom::addPluginInfos()": [
+11,
+""
+],
+"Infocom::showDebug()": [
+11,
+""
+],
+"Item_Plug": [
+12,
+""
+],
+"Item_Problem::showForProblem()": [
+11,
+""
+],
+"Item_Ticket::showForTicket()": [
+11,
+""
+],
+"Knowbase::getTreeCategoryList()": [
+11,
+""
+],
+"Knowbase::showBrowseView()": [
+11,
+""
+],
+"Knowbase::showManageView()": [
+11,
+""
+],
+"KnowbaseItem::addToFaq()": [
+11,
+""
+],
+"KnowbaseItem::addVisibilityJoins()": [
+11,
+""
+],
+"KnowbaseItem::addVisibilityRestrict()": [
+11,
+""
+],
+"KnowbaseItem::normalizeKbRevisionDiffHtml()": [
+12,
+""
+],
+"KnowbaseItem::showBrowseForm()": [
+11,
+""
+],
+"KnowbaseItem::showManageForm()": [
+11,
+""
+],
+"KnowbaseItemCategory": [
+12,
+""
+],
+"KnowbaseItemTranslation::canBeTranslated()": [
+11,
+""
+],
+"KnowbaseItemTranslation::defineTabs()": [
+12,
+""
+],
+"KnowbaseItemTranslation::displayTabContentForItem()": [
+12,
+""
+],
+"KnowbaseItemTranslation::getTabNameForItem()": [
+12,
+""
+],
+"KnowbaseItemTranslation::isKbTranslationActive()": [
+11,
+""
+],
+"KnowbaseItemTranslation::showForm()": [
+12,
+""
+],
+"KnowbaseItemTranslation::showFull()": [
+12,
+""
+],
+"KnowbaseItemTranslation::showTranslations()": [
+12,
+""
+],
+"KnowbaseItem_Comment::displayComments()": [
+11,
+""
+],
+"KnowbaseItem_Comment::getCommentForm()": [
+12,
+""
+],
+"KnowbaseItem_Comment::showForItem()": [
+12,
+""
+],
+"KnowbaseItem_KnowbaseItemCategory": [
+12,
+""
+],
+"KnowbaseItem_KnowbaseItemCategory::displayTabContentForItem()": [
+11,
+""
+],
+"KnowbaseItem_KnowbaseItemCategory::getTabNameForItem()": [
+11,
+""
+],
+"KnowbaseItem_KnowbaseItemCategory::showForItem()": [
+11,
+""
+],
+"KnowbaseItem_Revision::showForItem()": [
+12,
+""
+],
+"LevelAgreement::getDataForTicket()": [
+12,
+""
+],
+"Link::showForItem()": [
+11,
+""
+],
+"Link_Itemtype::showForLink()": [
+11,
+""
+],
+"MailCollector::isMessageSentByGlpi()": [
+11,
+""
+],
+"MailCollector::listEncodings()": [
+11,
+""
+],
+"MailCollector::title()": [
+11,
+""
+],
+"ManualLink::showForItem()": [
+11,
+""
+],
+"MassiveAction::updateProgressBars()": [
+11,
+""
+],
+"Migration::addNewMessageArea()": [
+12,
+""
+],
+"Migration::displayError()": [
+12,
+""
+],
+"Migration::displayTitle()": [
+12,
+""
+],
+"Migration::displayWarning()": [
+12,
+""
+],
+"Migration::setOutputHandler()": [
+12,
+""
+],
+"MigrationCleaner": [
+11,
+""
+],
+"Netpoint": [
+11,
+""
+],
+"NetworkAlias::getInternetNameFromID()": [
+11,
+""
+],
+"NetworkName::getInternetNameFromID()": [
+11,
+""
+],
+"NetworkPort::getAvailableDisplayOptions()": [
+11,
+""
+],
+"NetworkPort::getNetworkPortInstantiationsWithNames()": [
+11,
+""
+],
+"NetworkPort::getUnmanagedLink()": [
+11,
+""
+],
+"NetworkPort::resetConnections()": [
+11,
+""
+],
+"NetworkPortInstantiation::getGlobalInstantiationNetworkPortDisplayOptions()": [
+11,
+""
+],
+"NetworkPortInstantiation::getInstantiationHTMLTable()": [
+11,
+""
+],
+"NetworkPortInstantiation::getInstantiationHTMLTableHeaders()": [
+11,
+""
+],
+"NetworkPortInstantiation::getInstantiationHTMLTableWithPeer()": [
+11,
+""
+],
+"NetworkPortInstantiation::getInstantiationNetworkPortDisplayOptions()": [
+11,
+""
+],
+"NetworkPortInstantiation::getInstantiationNetworkPortHTMLTable()": [
+11,
+""
+],
+"NetworkPortInstantiation::getPeerInstantiationHTMLTable()": [
+11,
+""
+],
+"NetworkPortMigration": [
+11,
+""
+],
+"NotificationEvent::debugEvent()": [
+11,
+""
+],
+"NotificationTemplateTranslation::showDebug()": [
+11,
+""
+],
+"OlaLevel::showForSLA()": [
+11,
+""
+],
+"Pdu_Plug": [
+12,
+""
+],
+"PlanningExternalEvent::addVisibilityRestrict()": [
+11,
+""
+],
+"PlanningRecall::specificForm()": [
+11,
+""
+],
+"Plugin::getWebDir()": [
+12,
+""
+],
+"Plugin::haveImport()": [
+11,
+""
+],
+"Plugin::migrateItemType()": [
+11,
+""
+],
+"Plugin::unactivateAll()": [
+11,
+""
+],
+"ProfileRight::updateProfileRightAsOtherRight()": [
+11,
+""
+],
+"ProfileRight::updateProfileRightsAsOtherRights()": [
+11,
+""
+],
+"Project::commonListHeader()": [
+11,
+""
+],
+"Project::showDebug()": [
+11,
+""
+],
+"Project::showShort()": [
+11,
+""
+],
+"ProjectTask::showDebug()": [
+11,
+""
+],
+"QueryExprfession": [
+12,
+""
+],
+"QueryParam": [
+12,
+""
+],
+"QuerySubQuery": [
+12,
+""
+],
+"QueryUnion": [
+12,
+""
+],
+"QueuedNotification::forceSendFor()": [
+11,
+""
+],
+"RSSFeed::addVisibilityJoins()": [
+11,
+""
+],
+"RSSFeed::addVisibilityRestrict()": [
+11,
+""
+],
+"RSSFeed::showDiscoveredFeeds()": [
+11,
+""
+],
+"Reminder::addVisibilityJoins()": [
+11,
+""
+],
+"Reminder::addVisibilityRestrict()": [
+12,
+""
+],
+"ReminderTranslation::canBeTranslated()": [
+11,
+""
+],
+"ReminderTranslation::isReminderTranslationActive()": [
+11,
+""
+],
+"Reservation::displayError()": [
+11,
+""
+],
+"ReservationItem::showDebugResa()": [
+11,
+""
+],
+"Rule::$can_sort": [
+11,
+""
+],
+"Rule::$orderby": [
+11,
+""
+],
+"Rule::getCollectionClassName()": [
+11,
+""
+],
+"Rule::showDebug()": [
+11,
+""
+],
+"Rule::showMinimalActionForm()": [
+11,
+""
+],
+"Rule::showMinimalCriteriaForm()": [
+11,
+""
+],
+"Rule::showMinimalForm()": [
+11,
+""
+],
+"Rule::showNewRuleForm()": [
+11,
+""
+],
+"RuleCollection::showTestResults()": [
+11,
+""
+],
+"RuleImportComputer": [
+11,
+""
+],
+"RuleImportComputerCollection": [
+11,
+""
+],
+"RuleMatchedLog::showFormAgent()": [
+11,
+""
+],
+"RuleMatchedLog::showItemForm()": [
+11,
+""
+],
+"RuleRight::showNewRuleForm()": [
+11,
+""
+],
+"RuleRightCollection::displayActionByName()": [
+11,
+""
+],
+"RuleRightCollection::showTestResults()": [
+11,
+""
+],
+"SLM::setTicketCalendar()": [
+11,
+""
+],
+"SavedSearch::addVisibilityRestrict()": [
+12,
+""
+],
+"SavedSearch::prepareQueryToUse()": [
+11,
+""
+],
+"Search::SYLK_OUTPUT": [
+11,
+""
+],
+"Search::addOrderBy": [
+11,
+""
+],
+"Search::computeTitle()": [
+11,
+""
+],
+"Search::csv_clean()": [
+11,
+""
+],
+"Search::findCriteriaInSession()": [
+11,
+""
+],
+"Search::getDefaultCriteria()": [
+11,
+""
+],
+"Search::getLogicalOperators()": [
+11,
+""
+],
+"Search::getMetaReferenceItemtype()": [
+11,
+""
+],
+"Search::joinDropdownTranslations()": [
+12,
+""
+],
+"Search::outputData()": [
+11,
+""
+],
+"Search::sylk_clean()": [
+11,
+""
+],
+"Session::buildSessionName()": [
+11,
+""
+],
+"Session::redirectIfNotLoggedIn()": [
+11,
+""
+],
+"Session::redirectToLogin()": [
+11,
+""
+],
+"SlaLevel::showForSLA()": [
+11,
+""
+],
+"SoftwareLicense::getSonsOf()": [
+11,
+""
+],
+"SoftwareLicense::showDebug()": [
+11,
+""
+],
+"SynchronizeUsersCommand::convertOldDeleteStrategyToNew()": [
+12,
+""
+],
+"Ticket::getDatasToAddOLA()": [
+12,
+""
+],
+"Ticket::olaAffect()": [
+12,
+""
+],
+"Ticket::showDebug()": [
+11,
+""
+],
+"Ticket::showFormHelpdesk()": [
+11,
+""
+],
+"Ticket::showFormHelpdeskObserver()": [
+11,
+""
+],
+"TicketTemplate::showHelpdeskPreview()": [
+11,
+""
+],
+"Ticket_Ticket::checkParentSon()": [
+11,
+""
+],
+"Ticket_Ticket::countOpenChildren()": [
+11,
+""
+],
+"Ticket_Ticket::getLinkedTicketsTo()": [
+12,
+""
+],
+"Ticket_Ticket::manageLinkedTicketsOnSolved()": [
+11,
+""
+],
+"Timer": [
+12,
+""
+],
+"Toolbox::addslashes_deep()": [
+12,
+""
+],
+"Toolbox::callCurl()": [
+12,
+"Glpi\\Toolbox\\HttpClient"
+],
+"Toolbox::canUseCas()": [
+11,
+""
+],
+"Toolbox::checkValidReferer()": [
+11,
+""
+],
+"Toolbox::clean_cross_side_scripting_deep()": [
+11,
+""
+],
+"Toolbox::endsWith()": [
+11,
+""
+],
+"Toolbox::filesizeDirectory()": [
+11,
+""
+],
+"Toolbox::getGuzzleClient()": [
+12,
+"Glpi\\Toolbox\\HttpClient"
+],
+"Toolbox::getHtmLawedSafeConfig()": [
+11,
+""
+],
+"Toolbox::getHtmlToDisplay()": [
+11,
+""
+],
+"Toolbox::getURLContent()": [
+12,
+"Glpi\\Toolbox\\HttpClient"
+],
+"Toolbox::handleProfileChangeRedirect()": [
+11,
+""
+],
+"Toolbox::isUrlSafe()": [
+12,
+""
+],
+"Toolbox::logError()": [
+11,
+""
+],
+"Toolbox::logNotice()": [
+11,
+""
+],
+"Toolbox::logSqlDebug()": [
+11,
+""
+],
+"Toolbox::logSqlError()": [
+11,
+""
+],
+"Toolbox::logSqlWarning()": [
+11,
+""
+],
+"Toolbox::logWarning()": [
+11,
+""
+],
+"Toolbox::seems_utf8()": [
+12,
+""
+],
+"Toolbox::sendFile()": [
+12,
+""
+],
+"Toolbox::showMailServerConfig()": [
+11,
+""
+],
+"Toolbox::sodiumDecrypt()": [
+11,
+""
+],
+"Toolbox::sodiumEncrypt()": [
+11,
+""
+],
+"Toolbox::stripslashes_deep()": [
+12,
+""
+],
+"Toolbox::unclean_cross_side_scripting_deep()": [
+11,
+""
+],
+"Transfer::$inittype": [
+11,
+""
+],
+"Transfer::manageConnectionComputer()": [
+11,
+""
+],
+"Update::initSession()": [
+11,
+""
+],
+"User::showDebug()": [
+11,
+""
+],
+"User::title()": [
+11,
+""
+],
+"XML": [
+11,
+""
+],
+"regenerateTreeCompleteName()": [
+11,
+""
+]
+}
+}

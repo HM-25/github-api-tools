@@ -79,6 +79,7 @@ start report.html
 ## Read the report
 
 - **Two grades, A to F:** one for everything, one for security only. With an open error the best grade is a C.
+- **GLPI plugins** also get a line like `GLPI 11: no problems found | GLPI 12: 3 problems`. The lines to change are under "GLPI: breaks with a version the plugin claims to support" or "GLPI: not ready for newer versions".
 - **Errors** first, then **warnings**. **Info** is nice to have.
 - Click a problem to see the file, the line and how to fix it.
 - A finding is a reason to look, not proof. An A does not mean that the code has no bugs or security holes.

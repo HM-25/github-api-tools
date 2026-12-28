@@ -162,7 +162,7 @@ class PluginTest(unittest.TestCase):
     def test_good_plugin(self):
         files = self.plugin(front__page_php="<?php Session::checkRight('config', READ);")
         files["CHANGELOG.md"] = "## 1.2.0\n"
-        for rule_id in ("glpi-functions", "glpi-requirements", "glpi-version", "glpi-rights", "glpi-queries", "glpi-outdated"):
+        for rule_id in ("glpi-functions", "glpi-requirements", "glpi-version", "glpi-rights", "glpi-broken", "glpi-leftovers"):
             with self.subTest(rule=rule_id):
                 self.assertEqual(check(rule_id, files), "passed")
         self.assertEqual(check("glpi-csrf", files), "skipped")
@@ -173,8 +173,8 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(check("glpi-functions", files), ["plugin_demo_install() is missing", "plugin_demo_uninstall() is missing"])
         self.assertEqual(check("glpi-version", files), ["CHANGELOG.md"])
         self.assertEqual(check("glpi-rights", files), ["front/page.php"])
-        self.assertEqual(check("glpi-queries", files), ["front/page.php:2"])
-        self.assertEqual(check("glpi-outdated", files), ["setup.php:3"])
+        self.assertEqual(check("glpi-broken", files), ["front/page.php:2"])
+        self.assertEqual(check("glpi-leftovers", files), ["setup.php:3"])
         self.assertEqual(check("glpi-csrf", self.plugin(oldest="10.0.0")), ["setup.php"])
 
     def test_other_projects_are_left_alone(self):

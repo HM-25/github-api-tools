@@ -15,6 +15,15 @@ TESTED = re.compile(r"(?i)\b(isset|empty|array_key_exists)\s*\([^()]*(\([^()]*\)
 SQL = r"(?i)\b(?:select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where|order\s+by)\b[^;]*"
 
 
+PASS_ON = re.compile(r"(trim|strtolower|strtoupper|ucfirst|urldecode|stripslashes|nl2br|sprintf|implode|str_replace|substr|array_merge)$")
+CALL = re.compile(r"([\w>:\\$-]*\w)\s*\(((?:[^()]|\([^()]*\))*)\)")
+
+
+def direct(value):
+    """The value without the results of functions, which are no longer the input itself."""
+    return CALL.sub(lambda m: m.group(2) if PASS_ON.search(m.group(1)) and ">" not in m.group(1) else "", value)
+
+
 def tainted_uses(repo, sink):
     """Lines where a variable that came from the request reaches a sink, in the same function and unchecked."""
     found = []
@@ -34,6 +43,7 @@ def tainted_uses(repo, sink):
             match = ASSIGN.search(line)
             if match:
                 name, value = match.group(1), TESTED.sub("", match.group(2))
+                value = value if CLEAN.search(value) else direct(value)
                 if re.search(INPUT, value) and not CLEAN.search(value) and not re.search(r"[=!]==?", value):
                     dirty[name, scope] = number
                 elif not re.search(r"\$" + name + r"\b", value):
@@ -75,7 +85,7 @@ protection("debug-mode", "warning", "Debug mode is off", "Switch it on only on y
            r"|\bAPP_DEBUG\s*[=:]\s*[\"']?true|\.run\([^)]*debug\s*=\s*True|^\s*DEBUG\s*=\s*True\b")
 protection("open-cors", "warning", "Other websites may not read everything", "Name the websites that may, instead of *.",
            ["php", *SCRIPTS, "py", "java", "cs", "go", "yml", "yaml"], r"(?i)Access-Control-Allow-Origin[\"']?\s*[:,=]\s*[\"']?\s*\*")
-protection("twig-raw", "warning", "Twig: output is escaped", "Remove |raw, or clean the HTML before it reaches the template.", ["twig"], r"\|\s*raw\b")
+protection("twig-raw", "info", "Twig: output is escaped", "Remove |raw, or clean the HTML before it reaches the template.", ["twig"], r"\|\s*raw\b")
 protection("script-integrity", "info", "HTML: scripts of others are fixed with a checksum", "Add integrity=\"sha384-...\" and crossorigin.",
            ["html", "htm", "twig", "php"], r"(?i)<script\b[^>]*\bsrc\s*=\s*[\"'](https?:)?//(?![^\"']*(localhost|\{))", unless=r"(?i)integrity\s*=")
 protection("open-network", "warning", "Servers are not open to the whole internet", "Name the addresses that may connect.",

@@ -64,7 +64,7 @@ def glpi_requirements(repo):
 def glpi_version(repo):
     key = glpi(repo)
     version = value(repo, "version") if key else None
-    if not version:
+    if not version or re.search(r"[a-z]", version, re.I):  # a development version is not published yet
         return None
     places = [p for p in (repo.find("changelog"), repo.lower.get("plugin.xml"), repo.lower.get(f"{key}.xml")) if p and repo.text(p)]
     return [Finding(f"does not name {version}", p) for p in places if not re.search(r"(?<![\d.])" + re.escape(version) + r"(?![\d.]*\d)", repo.text(p))]
@@ -76,7 +76,7 @@ def glpi_rights(repo):
     if not glpi(repo):
         return None
     pages = [p for p in repo.texts("php") if re.match(r"(front|ajax|report)/", p)]
-    checks = r"Session::(check|have)\w+|->(check|can)\w*\s*\(|AccessDenied|/front/\w+\.common|displayRightError"
+    checks = r"Session::(check|have)\w+|->(check|can)\w*\s*\(|AccessDenied|/front/\w+\.common|displayRightError|\w*Auth\w*(::|\()|authenticate"
     return [Finding("", p) for p in pages if not re.search(checks, repo.masked(p, False))]
 
 

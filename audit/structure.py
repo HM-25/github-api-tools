@@ -123,8 +123,8 @@ def copied_code(repo):
 
 @rule("dead-comments", GROUP, "info", "No code in comments", "Delete it. Git still has it if you need it back.")
 def dead_comments(repo):
-    paths = [p for p in repo.code(tests=False) if extension(p) in CODE - {"css", "scss", "less"}]
-    code = re.compile(r"^\s*(//|#)\s*(.*[;{}]|(if|for|while|return|def|import|echo)\b.*[:;(].*|[\w$.>\[\]'\"-]+\s*=\s*[^=].*|[\w$.>:-]+\(.*\))\s*$")
+    paths = [p for p in repo.code(tests=False) if extension(p) in CODE - {"css", "scss", "less", "go"}]  # Go shows examples in comments
+    code = re.compile(r"^\s*(//|#)\s*(.*[;{}]|(if|for|while|return|def|import|echo)\b.*[:;(].*|[A-Za-z_$][\w$.>\[\]'\"-]*\s*=\s*[^=].*|[\w$.>:-]+\(.*\))\s*$")
     found = []
     for path in paths:
         run = 0

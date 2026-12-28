@@ -30,8 +30,8 @@ NOT_FOR_PROFILES = {"readme-content", "license", "gitignore", "gitattributes", "
 # Code of others and generated files: listed, but not judged for style.
 FOREIGN = re.compile(
     r"(^|/)(node_modules|vendor|third_party|bower_components|dist|build|\.venv|venv|site-packages|__pycache__)/"
-    r"|\.min\.(js|css)$|\.map$|\.lock$|(^|/)(package-lock|npm-shrinkwrap)\.json$|(^|/)(pnpm-lock\.yaml|go\.sum)$", re.I)
-TESTS = re.compile(r"(^|/)(tests?|__tests__|spec|fixtures|examples?)/|(^|/)test_[^/]+$|[._-](test|spec)\.\w+$|Test\.php$", re.I)
+    r"|[-.]min\.(js|css)$|\.map$|\.lock$|(^|/)(package-lock|npm-shrinkwrap)\.json$|(^|/)(pnpm-lock\.yaml|go\.sum)$", re.I)
+TESTS = re.compile(r"(^|/)(tests?|__tests__|spec|testdata|fixtures|examples?)/|(^|/)test_[^/]+$|[._-](test|spec)\.\w+$|Test\.php$", re.I)
 CODE = {"py", "php", "js", "mjs", "cjs", "jsx", "ts", "tsx", "vue", "java", "kt", "cs", "go", "rs", "rb", "c", "h", "cpp",
         "hpp", "swift", "scala", "sh", "bash", "ps1", "psm1", "sql", "css", "scss", "less"}
 HASH_COMMENTS = {"py", "rb", "sh", "bash", "ps1", "psm1", "yml", "yaml", "toml", "dockerfile"}

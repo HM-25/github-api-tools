@@ -68,7 +68,7 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(check("branch-protection", {}, {"branch": {"name": "main", "protected": False}}), ["main is not protected"])
         self.assertEqual(check("branch-protection", {}), "skipped")
         self.assertEqual(check("release", {}, {"releases": []}), ["no releases"])
-        self.assertEqual(check("release", {}, {"releases": [{"published_at": ago(10)}]}), "passed")
+        self.assertEqual(check("release", {}, {"releases": [{"tag_name": "1.0.0", "published_at": ago(10)}]}), "passed")
         self.assertEqual(check("stale-pulls", {}, {"pulls": [{"number": 7, "created_at": ago(40)}]}), ["#7 open for 40 days"])
 
     def test_only_the_latest_run_of_a_workflow_counts(self):

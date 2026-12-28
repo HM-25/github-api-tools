@@ -1,14 +1,15 @@
-# github-api-tools
+# github-repo-audit
 
-[![tests](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml)
+[![tests](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml)
 
-Small command-line tools that check, summarise and watch GitHub repositories. The name comes from what they are built on: the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
+Command-line tools that audit, summarise and watch GitHub repositories through the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
 
 | Tool | What it does |
 |---|---|
 | [`repo_stats.py`](#repo_statspy) | Summarises one repository: basics, languages, commit activity, contributors, releases |
 | [`user_stats.py`](#user_statspy) | Summarises a user's public repositories: originals vs forks, stars, languages, activity |
 | [`repo_health.py`](#repo_healthpy) | Checks one repository, or every repository of a user or organization, for README, licence, security policy, CI and more |
+| [`repo_audit.py`](#repo_auditpy) | Full audit of a repository: GitHub rules, workflow security, secrets, Git history, code standards and structure, vulnerable packages, GLPI and WordPress plugins. Grade A to F and a report for the browser |
 | [`release_watch.py`](#release_watchpy) | Lists new releases of the repositories you follow since the last check, and marks security fixes |
 | [`release_notes.py`](#release_notespy) | Drafts release notes from the pull requests and commits between two versions |
 | [`profile_readme.py`](#profile_readmepy) | Keeps a section of a profile README up to date with recent repositories |
@@ -154,6 +155,81 @@ Most often missing: SECURITY.md (1), CONTRIBUTING (1), CI workflows (1), Recent 
 
 It needs 2 to 4 requests per repository, plus up to 4 per account for shared files, so a token is recommended for organizations with more than about 15 repositories.
 
+## repo_audit.py
+
+`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 167 rules:
+
+| Area | Examples |
+|---|---|
+| GitHub community | README content, licence, security policy, templates, broken links in the documentation |
+| Repository and history | branch protection, failing workflows, releases, commit messages, forgotten pull requests |
+| GitHub Actions | script injection, `pull_request_target`, permissions, unpinned actions, printed secrets |
+| Secrets and dangerous files | keys and tokens, passwords in the code, `.env` files, database dumps, hidden Unicode |
+| Files | large and temporary files, merge conflicts, invalid JSON, names that fail on Windows, encoding, line endings |
+| Code standards | PHP, JavaScript, TypeScript, shell, Docker, HTML: injection, `eval`, debug code, long files and lines, tests, linter |
+| Python | shell and SQL injection, unsafe loading, swallowed errors, complexity, unused imports, naming |
+| Dependencies | known vulnerabilities from GitHub's advisory database, missing lock files, open versions, unsafe sources |
+| Code structure | complex and long functions, deep nesting, copied code, code in comments, swallowed errors |
+| Input and protection | PHP input followed through variables into SQL, HTML, files, shell and redirects, certificates that are not checked, weak random numbers, debug mode |
+| Git history | keys and credential files that were deleted, but are still in earlier commits (with `--deep`) |
+| GLPI plugin | required functions, supported versions, rights check on every page, calls that GLPI 11 and 12 removed, same version everywhere |
+| WordPress plugin | nonces, rights checks, prepared database calls, same version everywhere |
+
+```bash
+python repo_audit.py owner/repo
+python repo_audit.py owner/repo --html report.html   # also write a report to open in a browser
+python repo_audit.py owner/repo --deep               # also search every earlier commit (needs Git)
+python repo_audit.py owner/repo --security           # only the rules about security
+python repo_audit.py some-user --solo                # every repository, without the rules for teams
+python repo_audit.py --path ../my-project            # a folder on this computer, without GitHub
+python repo_audit.py --list-rules
+```
+
+`--json > before.json` and later `--compare before.json` show what was fixed and what is new.
+
+With a token of your own account, `python repo_audit.py your-name` includes your private repositories. If the rate limit stops it, the finished repositories are still shown.
+
+All steps on Windows, from installing Python to reading the report: [HOW TO USE](HOW%20TO%20USE.md).
+
+`--all` shows every finding, `--fail-on error` makes it usable in a workflow, and `--markdown` and `--json` work as in the other tools.
+
+Example:
+
+```
+octocat/app: B (86 of 100), security A (94 of 100)
+0 errors, 6 warnings, 9 info, 81 passed
+
+WARNINGS
+  The default branch is not protected  [branch-protection]
+      main is not protected
+      Fix: Settings > Rules or Branches: require a pull request and passing checks before merging.
+```
+
+**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 72 rules about security also get a grade of their own.
+
+**Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:
+
+```json
+{
+  "disable": ["code-of-conduct"],
+  "exclude": ["legacy/*"],
+  "limits": {"line_length": 160}
+}
+```
+
+To accept a single line, write `repo-audit: ignore[rule-id]` in a comment on it.
+
+**What it cannot do:** it never runs the code, and most rules look for patterns. A finding is a reason to look, not proof, and an A does not mean that the code is free of bugs. Python is read as syntax, the other languages as text. Input is followed inside one function, not from one file to another. A found secret is never printed, only its place. Files over 1 MB are listed but not read.
+
+It needs about 10 requests per repository, so without a token about 5 repositories per hour. Branch protection and security features are only complete with a token of an administrator.
+
+### API endpoints used
+
+- `GET /repos/{owner}/{repo}` and its `branches`, `rules/branches`, `tarball`, `git/trees`, `commits`, `actions/runs`, `releases`, `pulls`, `issues`
+- `GET /repos/{owner}/.github` and its contents, once per account
+- `GET /advisories`, for projects with a lock file or fixed versions
+- `GET /user` and `GET /user/repos`, only with a token and an account name
+
 ## release_watch.py
 
 Lists what was released in the repositories you follow since the last check. The first check of a repository only records its latest release, every later check lists what is new. Releases whose title or notes mention a security fix, a CVE or a GitHub advisory are marked `[security]`. That is a text match, so read the notes before relying on it.
@@ -208,7 +284,7 @@ python release_notes.py owner/repo --markdown > NOTES.md   # ready to paste into
 Example:
 
 ```
-HM-25/github-api-tools | b31d1a7 to main
+HM-25/github-repo-audit | b31d1a7 to main
 Commits 4 | Merged pull requests 1
 
 Added

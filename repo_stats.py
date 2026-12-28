@@ -36,7 +36,7 @@ def fetch(path, token):
     req = urllib.request.Request(API + path, headers={
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "github-api-tools",
+        "User-Agent": "github-repo-audit",
         **({"Authorization": f"Bearer {token}"} if token else {}),
     })
     try:

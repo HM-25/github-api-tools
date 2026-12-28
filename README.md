@@ -22,8 +22,8 @@ ERRORS: fix these first
 
 - **382 removed and 57 deprecated** functions, classes and constants, taken from [GLPI's own changelog](https://github.com/glpi-project/glpi/blob/12.0/bugfixes/CHANGELOG.md), plus hooks, files, Twig filters and libraries
 - Knows which versions `setup.php` allows: a problem there is an error, a problem in a newer version is a warning
-- Skips code that only runs on older versions, for example behind `version_compare(GLPI_VERSION, ...)` or `method_exists()`
 - **Security review:** follows the input to every `add()`, `update()`, `delete()` and `find()` and asks if the rights, the entity and the item were checked first. See [what it looks for](#security-review-of-a-glpi-plugin)
+- Skips code that only runs on older versions, for example behind `version_compare(GLPI_VERSION, ...)` or `method_exists()`
 - Python standard library only, nothing to install. It only reads, and never runs the plugin
 
 It reads the code as text and does not start GLPI, so "no problems found" is a good sign, not a guarantee. Test the plugin on the new version before you release it. The GLPI 12 list follows the `12.0/bugfixes` branch of December 2026.

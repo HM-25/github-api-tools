@@ -35,7 +35,7 @@ python repo_stats.py owner/repo --json
 Example:
 
 ```
-HM-25/walk-radio | Personal audio walk guide built locally: OpenStreetMap + Wikipedia + Gemma 3 (Ollama) + Piper TTS. No GPU, no cloud.
+octocat/hello-world | My first repository
 
 Stars 0 | Forks 0 | Open issues 0 | Licence MIT
 Default branch main | Created 2026-10-08 | Last push 2026-11-09
@@ -46,7 +46,7 @@ Commits in the last 3 months: 15
   2026-10  #################### 8
   2026-11  ##################   7
 
-Top contributors: HM-25 (15)
+Top contributors: octocat (15)
 ```
 
 Empty repositories (no commits yet) are reported with 0 commits instead of an error.
@@ -79,17 +79,17 @@ python user_stats.py octocat --json
 Example:
 
 ```
-HM-25 (Mirza)
-ITSM Consultant & Developer at Omnicom, s.r.o. | GLPI, Xurrent & ITSM tooling for enterprise and government clients.
+octocat (The Octocat)
+Developer, coffee and cats.
 
-Followers 0 | Following 0 | Member since 2023-06-21
+Followers 12 | Following 3 | Member since 2023-06-21
 Public repos 7 (4 original, 3 forked) | Stars received 2 | Forks received 2
 
-Languages: Python (1), Visual Basic 6.0 (1)
+Languages: Python (2), PHP (1)
 
-Most starred: OSSTMM-3 (2)
+Most starred: hello-world (2)
 
-Recently pushed: walk-radio (2026-11-09), glpi_bugz (2026-11-09), OMNICOM-Digital.github.io (2026-11-04)
+Recently pushed: hello-world (2026-11-09), notes-app (2026-11-04)
 ```
 
 ### API endpoints used
@@ -130,7 +130,7 @@ python repo_health.py some-org --fail-under 80   # exit 1 if any repository scor
 Example:
 
 ```
-HM-25/walk-radio   56%  missing: SECURITY.md, CONTRIBUTING, CI workflows, Recent release
+octocat/hello-world   56%  missing: SECURITY.md, CONTRIBUTING, CI workflows, Recent release
     OK  README
     OK  LICENSE
     --  SECURITY.md

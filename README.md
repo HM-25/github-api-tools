@@ -4,6 +4,8 @@
 
 Small command-line tools that check, summarise and watch GitHub repositories. The name comes from what they are built on: the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
 
+New here? [HOW TO USE](HOW%20TO%20USE.md) shows how to get the tools and run them on Windows.
+
 | Tool | What it does |
 |---|---|
 | [`repo_stats.py`](#repo_statspy) | Summarises one repository: basics, languages, commit activity, contributors, releases |

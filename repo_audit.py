@@ -61,7 +61,7 @@ def ask(path, token):
 def download(repo, ref, token):
     """Read the files of a repository from its archive, without writing them to disk."""
     path = f"/repos/{repo}/tarball/{quote(ref, safe='')}"
-    request = urllib.request.Request(API + path, headers={"User-Agent": "github-api-tools"})
+    request = urllib.request.Request(API + path, headers={"User-Agent": "github-repo-audit"})
     if token:
         request.add_header("Authorization", f"Bearer {token}")
     files = {}

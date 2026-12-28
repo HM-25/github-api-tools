@@ -1,8 +1,8 @@
-# github-api-tools
+# github-repo-audit
 
-[![tests](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-api-tools/actions/workflows/tests.yml)
+[![tests](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml)
 
-Small command-line tools that check, summarise and watch GitHub repositories. The name comes from what they are built on: the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
+Command-line tools that audit, summarise and watch GitHub repositories through the GitHub REST API. Python standard library only, no dependencies, and they only read from GitHub.
 
 | Tool | What it does |
 |---|---|
@@ -183,7 +183,7 @@ python repo_audit.py --list-rules
 Example:
 
 ```
-HM-25/github-api-tools: A (93 of 100)
+HM-25/github-repo-audit: A (93 of 100)
 0 errors, 2 warnings, 13 info, 72 passed
 
 WARNINGS
@@ -270,7 +270,7 @@ python release_notes.py owner/repo --markdown > NOTES.md   # ready to paste into
 Example:
 
 ```
-HM-25/github-api-tools | b31d1a7 to main
+HM-25/github-repo-audit | b31d1a7 to main
 Commits 4 | Merged pull requests 1
 
 Added

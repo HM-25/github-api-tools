@@ -93,6 +93,8 @@ def lock_file(repo):
                 data = json.loads(repo.text(path) or "")
             except ValueError:
                 continue
+            if not isinstance(data, dict):
+                continue
             library = data.get("type") == "library" or not data.get("private") and (data.get("main") or data.get("exports"))
             if path == "package.json" and library or path == "composer.json" and data.get("type", "library") == "library":
                 continue  # a library leaves the exact versions to the project that uses it

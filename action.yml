@@ -1,0 +1,50 @@
+name: GLPI plugin and repository audit
+description: Checks if a GLPI plugin is ready for GLPI 11 and 12, and audits its security, code and files
+author: HM-25
+
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  path:
+    description: The folder to check
+    default: "."
+  security:
+    description: Check only security (true or false)
+    default: "false"
+  security-tab:
+    description: Send the findings to the Security tab (true or false), needs the permission security-events write
+    default: "false"
+  fail-on:
+    description: Fail the job if there is an error, warning or info
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.path }}
+        SECURITY: ${{ inputs.security }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        options=(--path "$FOLDER" --markdown --sarif "$RUNNER_TEMP/repo-audit.sarif")
+        if [ "$SECURITY" = "true" ]; then options+=(--security); fi
+        if [ -n "$FAIL_ON" ]; then options+=(--fail-on "$FAIL_ON"); fi
+        status=0
+        python3 "$GITHUB_ACTION_PATH/repo_audit.py" "${options[@]}" > "$RUNNER_TEMP/repo-audit.md" || status=$?
+        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/repo-audit.md"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        if [ ! -s "$RUNNER_TEMP/repo-audit.md" ]; then exit 1; fi
+    # A pull request from a fork has no permission to write there.
+    - if: inputs.security-tab == 'true' && github.event.pull_request.head.repo.fork != true
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ runner.temp }}/repo-audit.sarif
+        category: repo-audit
+    - shell: bash
+      env:
+        STATUS: ${{ steps.audit.outputs.status }}
+      run: exit "$STATUS"

@@ -232,6 +232,42 @@ WARNINGS
       Fix: Settings > Rules or Branches: require a pull request and passing checks before merging.
 ```
 
+### In a workflow, with results in the Security tab
+
+Add this as `.github/workflows/audit.yml` to your plugin:
+
+```yaml
+name: audit
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  security-events: write   # for the Security tab
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: HM-25/github-repo-audit@main
+        with:
+          security-tab: true
+          fail-on: error
+```
+
+| Input | Default | What it does |
+|---|---|---|
+| `path` | `.` | The folder to check |
+| `security` | `false` | Check only security |
+| `security-tab` | `false` | Send findings to **Security > Code scanning**, where each one points to its line. Free for public repositories, private ones need GitHub Code Security |
+| `fail-on` | empty | Fail the job on `error`, `warning` or `info` |
+
+The report is on the summary page of the run. Findings without a file, such as a missing README, are only there. The action checks the files in the workflow, not the settings on GitHub. With another tool, `--sarif FILE` writes the same findings as a file.
+
+### Score and own rules
+
 **Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 72 rules about security also get a grade of their own.
 
 **Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:

@@ -33,6 +33,9 @@ SECURITY = set("""
     flow-sql flow-output flow-files flow-shell flow-redirect tls-off weak-random debug-mode open-cors twig-raw script-integrity
     open-network container-rights docker-secrets docker-user docker-host web-storage-tokens
     php-eval php-output php-sql php-sql-variables php-include php-shell php-unserialize php-password php-extract
+    glpi-write-check glpi-second-item glpi-private-notes glpi-entity-list glpi-entity-input glpi-lost-answer glpi-switched-off-check
+    glpi-open-default glpi-config-read glpi-empty-id glpi-write-on-get glpi-class-from-input glpi-fetch-address glpi-late-stateless
+    glpi-script-values glpi-raw-names glpi-link-address glpi-saved-secrets glpi-secrets-in-errors glpi-uninstall glpi-install-scripts
     js-eval js-html sh-permissions glpi-rights glpi-csrf wp-nonce wp-capability wp-sql wp-direct-access
     py-eval py-shell py-unsafe-load py-tls py-sql py-temp-file py-weak-hash py-random py-extract py-assert
     vulnerable-packages vulnerable-packages-minor install-scripts unsafe-sources

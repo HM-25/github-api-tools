@@ -22,6 +22,7 @@ ERRORS: fix these first
 
 - **382 removed and 57 deprecated** functions, classes and constants, taken from [GLPI's own changelog](https://github.com/glpi-project/glpi/blob/12.0/bugfixes/CHANGELOG.md), plus hooks, files, Twig filters and libraries
 - Knows which versions `setup.php` allows: a problem there is an error, a problem in a newer version is a warning
+- **Security review:** follows the input to every `add()`, `update()`, `delete()` and `find()` and asks if the rights, the entity and the item were checked first. See [what it looks for](#security-review-of-a-glpi-plugin)
 - Skips code that only runs on older versions, for example behind `version_compare(GLPI_VERSION, ...)` or `method_exists()`
 - Python standard library only, nothing to install. It only reads, and never runs the plugin
 
@@ -184,7 +185,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 
 ## repo_audit.py
 
-`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 169 rules:
+`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 191 rules:
 
 | Area | Examples |
 |---|---|
@@ -200,6 +201,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 | Input and protection | PHP input followed through variables into SQL, HTML, files, shell and redirects, certificates that are not checked, weak random numbers, debug mode |
 | Git history | keys and credential files that were deleted, but are still in earlier commits (with `--deep`) |
 | GLPI plugin | ready for GLPI 11 and 12, deprecated calls, leftovers, required functions, supported versions, rights check on every page, same version everywhere |
+| GLPI plugin security | writes without a check, private notes, other entities, links that change data, addresses and classes from the input, plain text passwords |
 | WordPress plugin | nonces, rights checks, prepared database calls, same version everywhere |
 
 ```bash
@@ -231,6 +233,27 @@ WARNINGS
       main is not protected
       Fix: Settings > Rules or Branches: require a pull request and passing checks before merging.
 ```
+
+### Security review of a GLPI plugin
+
+GLPI checks that someone is logged in. The rest is the job of the plugin: `add()`, `update()`, `delete()` and `find()` check no rights at all. These rules look for the mistakes that follow from it:
+
+| Question | What is reported |
+|---|---|
+| May the user do this? | a write with input and no check before it, a check in only one branch, `can()` without using the answer, a check in a comment, `config` READ taken for an administrator |
+| With this item? | only one side of a link is checked, a check with an empty id |
+| In this entity? | lists without `getEntitiesRestrictCriteria()`, an entity from the input |
+| What do they see? | private followups and tasks, names and values that are not escaped, values inside `<script>` |
+| What can start it? | links that change data, pages without a session, a missing value that gives more rights |
+| What leaves the server? | an address from the input, tokens in error messages, passwords saved as plain text |
+
+A check counts only if it is on every way to the write: earlier, and not in another branch. Helpers of the plugin and the places that call a function are followed too.
+
+```bash
+python repo_audit.py --path ../myplugin --security --review-list review.md
+```
+
+`--review-list` writes a checklist with every page, write, read, `|raw` and outgoing request, and the line of the check that protects it. The audit can see that a check is missing, but not that it is the wrong one, so go through this list before you submit a plugin. No finding does not mean that a reviewer will find nothing.
 
 ### In a workflow, with results in the Security tab
 
@@ -268,7 +291,7 @@ The report is on the summary page of the run. Findings without a file, such as a
 
 ### Score and own rules
 
-**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 72 rules about security also get a grade of their own.
+**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 93 rules about security also get a grade of their own.
 
 **Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:
 

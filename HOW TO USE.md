@@ -66,6 +66,7 @@ $env:GITHUB_TOKEN = "paste the token here"
 | one repository, also all old commits | `python repo_audit.py owner/repo --deep --html report.html` |
 | only security | `python repo_audit.py owner/repo --security --deep --html report.html` |
 | all repositories of an account | `python repo_audit.py account-name --solo --html report.html` |
+| a GLPI plugin, with a checklist to review by hand | `python repo_audit.py --path C:\projects\plugin --security --review-list review.md` |
 | a folder on this PC, without GitHub | `python repo_audit.py --path C:\projects\app --html report.html` |
 
 `--solo` leaves out the rules that only make sense for a team.

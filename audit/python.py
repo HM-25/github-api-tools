@@ -187,6 +187,7 @@ def weak_hash(call):
 @rule("py-unused-imports", GROUP, "info", "No unused imports", "Remove them.")
 def unused_imports(repo):
     paths = [p for p in repo.texts("py") if not p.endswith("__init__.py")]
+    passed_on = {((n.module or "").rsplit(".", 1)[-1], a.name) for _, n in nodes(repo, ast.ImportFrom) for a in n.names}
     found = []
     for path in paths:
         tree = parse(repo, path)
@@ -198,7 +199,8 @@ def unused_imports(repo):
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "module", "") != "__future__" and "noqa" not in lines[node.lineno - 1]:
                 names = [(a.asname or a.name).split(".")[0] for a in node.names if a.name != "*"]
-                found += [Finding(name, path, node.lineno) for name in names if name not in used]
+                found += [Finding(name, path, node.lineno) for name in names
+                          if name not in used and (path.rsplit("/", 1)[-1][:-3], name) not in passed_on]
     return found if paths else None
 
 

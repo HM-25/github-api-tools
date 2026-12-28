@@ -93,6 +93,9 @@ def lock_file(repo):
                 data = json.loads(repo.text(path) or "")
             except ValueError:
                 continue
+            library = data.get("type") == "library" or not data.get("private") and (data.get("main") or data.get("exports"))
+            if path == "package.json" and library or path == "composer.json" and data.get("type", "library") == "library":
+                continue  # a library leaves the exact versions to the project that uses it
             needs = [k for key in ("dependencies", "devDependencies", "require", "require-dev") for k in data.get(key) or {}]
             if not [k for k in needs if k != "php" and not k.startswith("ext-")]:
                 continue

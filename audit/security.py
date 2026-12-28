@@ -2,7 +2,7 @@
 
 import re
 
-from .core import CODE, FOREIGN, TESTS, Finding, extension, rule
+from .core import CODE, TESTS, Finding, extension, rule
 
 GROUP = "Secrets and dangerous files"
 TOKENS = [
@@ -25,7 +25,7 @@ ASSIGNED = re.compile(r"""(?i)[\w.-]*(passw(?:or)?d|passwd|secret|api_?key|acces
 PLACEHOLDER = re.compile(r"(?i)example|change|your|xxx|placeholder|dummy|sample|test|secret|passw|token|key|\*{3}|\.{3}|[<>{}$%()\[\]]|^[a-z_.-]+$|^(.)\1+$")
 SENSITIVE = re.compile(r"(?i)(^|/)(\.env(\.(?!example|sample|template|dist|test)[\w-]+)?|\.htpasswd|\.pgpass|\.netrc|id_(rsa|dsa|ecdsa|ed25519)"
                        r"|wp-config\.php|config_db\.php|glpicrypt\.key|credentials\.json|[^/]+\.(pfx|p12|jks|keystore|kdbx|ovpn|ppk))$")
-LOCAL = re.compile(r"\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")
+LOCAL = re.compile(r"\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b(?<!\.0\.0)")
 
 
 @rule("secrets", GROUP, "error", "No keys or tokens in the files",
@@ -34,7 +34,8 @@ def secrets(repo):
     found = []
     for path in repo.texts(foreign=True):
         for number, line in enumerate(repo.text(path).split("\n"), 1):
-            found += [Finding(name, path, number) for name, pattern in TOKENS if pattern.search(line[:5000])]
+            found += [Finding(name, path, number) for name, pattern in TOKENS if pattern.search(line[:5000])
+                      and not (name == "private key" and TESTS.search(path))]  # made up for the tests
     return found
 
 
@@ -82,7 +83,7 @@ def dumps(repo):
 @rule("remote-scripts", GROUP, "warning", "Downloads are not run unchecked",
       "Download the file, check its checksum, then run it.")
 def remote_scripts(repo):
-    paths = [p for p in repo.texts("sh", "bash", "yml", "yaml", "dockerfile", "ps1", "py", "js", "php")]
+    paths = [p for p in repo.texts("sh", "bash", "yml", "yaml", "dockerfile", "ps1")]
     return list(repo.grep(r"(?i)\b(curl|wget)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b|\b(iex|invoke-expression)\b.*(downloadstring|iwr|invoke-webrequest)"
                           r"|(downloadstring|iwr|invoke-webrequest)\b.*\|\s*(iex|invoke-expression)\b", paths, strings=True)) if paths else None
 
@@ -91,7 +92,7 @@ def remote_scripts(repo):
 def plain_http(repo):
     paths = [p for p in repo.texts(tests=False) if extension(p) in CODE | {"md", "html", "yml", "yaml", "json", "twig"}]
     return list(repo.grep(r"\bhttp://(?!localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|\[|[\w.-]*example\b|[\w.-]*\.(?:test|local|localhost)\b"
-                          r"|www\.w3\.org|schemas?\.|xmlns|json-schema\.org|purl\.org|[^\w])", paths, strings=True))
+                          r"|www\.w3\.org|schemas?\.|xmlns|json-schema\.org|purl\.org|[^\w])", paths, strings=True, unless=r"(?i)xmlns|namespace"))
 
 
 @rule("private-addresses", GROUP, "info", "No internal network addresses in a public repository",
@@ -100,5 +101,5 @@ def private_addresses(repo):
     info = repo.fact("info")
     if info and info.get("private"):
         return None
-    return [Finding("", p, n) for p in repo.texts(tests=False) if not FOREIGN.search(p)
+    return [Finding("", p, n) for p in repo.texts(tests=False) if extension(p) not in ("md", "rst", "txt")
             for n, line in enumerate(repo.text(p).split("\n"), 1) if LOCAL.search(line[:2000])]

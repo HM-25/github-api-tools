@@ -55,7 +55,7 @@ def debug_code(repo):
     php, js, py = repo.texts("php", tests=False), repo.texts(*SCRIPTS, tests=False), repo.texts("py", tests=False)
     if not php + js + py:
         return None
-    return [*repo.grep(r"(?<![\w>:$])(var_dump|var_export\s*\([^,]*\)\s*;|print_r\s*\([^,]*\)\s*;|dd|dump|xdebug_break|debug_zval_refcount)\b\s*\(?", php,
+    return [*repo.grep(r"(?<![\w>:$.])(var_dump|var_export\s*\([^,]*\)\s*;|print_r\s*\([^,]*\)\s*;|dd|dump|xdebug_break|debug_zval_refcount)\b\s*\(?", php,
                        unless=r"function\s|return|=.*(var_export|print_r)"),
             *repo.grep(r"^\s*debugger\b|(?<![\w.])alert\s*\(|console\.(debug|trace)\s*\(", js),
             *repo.grep(r"\b(pdb\.set_trace|breakpoint)\s*\(|^\s*import i?pdb\b", py)]
@@ -73,9 +73,9 @@ def pattern_rule(rule_id, severity, title, fix, extensions, pattern, strings=Fal
 
 # PHP
 pattern_rule("php-eval", "error", "PHP: no eval", "Write the code out, or call a function by name from a fixed list.",
-             ["php"], r"(?<![\w>:$])(eval|create_function)\s*\(", unless=r"function\s+(eval|create_function)")
+             ["php"], r"(?<![\w>:$.])(eval|create_function)\s*\(", unless=r"function\s+(eval|create_function)")
 pattern_rule("php-output", "error", "PHP: input is escaped before output", "Wrap it in htmlspecialchars(), or let the template escape it.",
-             ["php"], r"(\becho\b|\bprint\b|<\?=)[^;]*" + INPUT, strings=True,
+             ["php"], r"(\becho\b|\bprint\b|<\?=)[^;(]*(\b(trim|strtolower|strtoupper|ucfirst|urldecode|stripslashes|nl2br|sprintf|implode)\([^;(]*)*" + INPUT, strings=True,
              unless=r"htmlspecialchars|htmlentities|htmlescape|esc_\w+|intval|\(int\)|urlencode|json_encode|cleanInputs|isset\([^)]*\)\s*\?\s*[\"']")
 pattern_rule("php-sql", "error", "PHP: no input inside SQL", "Use prepared statements or the query builder.",
              ["php"], r"(?i)\b(select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where)\b[^;]*" + INPUT, strings=True,
@@ -86,15 +86,15 @@ pattern_rule("php-sql-variables", "warning", "PHP: no variables glued into SQL",
 pattern_rule("php-include", "error", "PHP: input does not choose the file", "Compare the input with a fixed list of files.",
              ["php"], r"\b(include|require)(_once)?\b[^;]*\$_(GET|POST|REQUEST|COOKIE)\b", strings=True)
 pattern_rule("php-shell", "warning", "PHP: no shell commands", "Use a PHP function. If you must, wrap every argument in escapeshellarg().",
-             ["php"], r"(?<![\w>:$])(shell_exec|exec|system|passthru|popen|proc_open|pcntl_exec)\s*\(", unless=r"function\s+\w+\s*\(")
+             ["php"], r"(?<![\w>:$.])(shell_exec|exec|system|passthru|popen|proc_open|pcntl_exec)\s*\(", unless=r"function\s+\w+\s*\(")
 pattern_rule("php-unserialize", "warning", "PHP: no unserialize of unknown data", "Use json_decode(), or pass ['allowed_classes' => false].",
-             ["php"], r"(?<![\w>:$])unserialize\s*\(", strings=True, unless=r"allowed_classes|function\s+unserialize")
+             ["php"], r"(?<![\w>:$.])unserialize\s*\(", strings=True, unless=r"allowed_classes|function\s+unserialize")
 pattern_rule("php-password", "error", "PHP: passwords use password_hash", "md5 and sha1 are broken for passwords, use password_hash().",
              ["php"], r"(?i)\b(md5|sha1)\s*\([^)]*passw", strings=True)
 pattern_rule("php-extract", "warning", "PHP: input does not create variables", "Read each value by name.",
              ["php"], r"\b(extract|parse_str)\s*\(\s*" + INPUT, strings=True)
 pattern_rule("php-removed", "error", "PHP: no removed functions", "They are gone since PHP 7 or 8, use mysqli or PDO, preg_ and foreach.",
-             ["php"], r"(?<![\w>:$])(mysql_(query|connect|fetch_\w+|real_escape_string|num_rows)|ereg|eregi|split|each|get_magic_quotes_gpc)\s*\(",
+             ["php"], r"(?<![\w>:$.])(mysql_(query|connect|fetch_\w+|real_escape_string|num_rows)|ereg|eregi|split|each|get_magic_quotes_gpc)\s*\(",
              unless=r"function\s+\w+\s*\(")
 pattern_rule("php-silence", "info", "PHP: errors are not silenced with @", "Check for the error instead of hiding it.",
              ["php"], r"(?<![\w@])@\$?[a-zA-Z_]\w*\s*(\(|->|::)")
@@ -124,7 +124,7 @@ pattern_rule("ts-ignore", "info", "TypeScript: checks are not switched off", "Co
 
 # Shell and PowerShell
 pattern_rule("sh-permissions", "warning", "Shell: no chmod 777", "Give only the rights that are needed, for example 755 or 640.",
-             ["sh", "bash", "dockerfile", "yml", "yaml", "php", "py"], r"\bchmod\s+(-R\s+)?0?777\b", strings=True)
+             ["sh", "bash", "dockerfile", "yml", "yaml"], r"\bchmod\s+(-R\s+)?0?777\b", strings=True)
 pattern_rule("sh-delete", "warning", "Shell: rm -rf never gets an empty variable", "Write \"\x24{name:?}\", the script then stops if it is empty.",
              ["sh", "bash"], r"\brm\s+-\w*r\w*\s+[^#]*[\"']?\$(\w+|\{\w+\})[\"']?(/|\s|$)", strings=True)
 

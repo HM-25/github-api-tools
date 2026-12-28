@@ -11,7 +11,7 @@ from unittest import mock
 
 import repo_audit
 from audit import history
-from audit.core import RULES, TEAM, File, Repo
+from audit.core import RULES, SECURITY, TEAM, File, Repo
 from audit.problems import PROBLEMS
 
 KEY = "ghp_" + "a1B2" * 9
@@ -270,6 +270,38 @@ class OptionsTest(unittest.TestCase):
         self.assertNotIn("eval or exec", new["since"]["problems"])
         self.assertGreaterEqual(new["since"]["fixed"], 1)
         self.assertIn("Since last time", repo_audit.render_text(new))
+
+    def test_security_has_its_own_grade(self):
+        self.assertLessEqual(SECURITY, {r.id for r in RULES})
+        report = repo_audit.run_rules(make({"a.py": "import os\n", "b.json": "{,}"}))
+        self.assertLessEqual(report["score"], 79)  # the invalid JSON is an error, but not about security
+        self.assertGreater(report["security"], 79)
+        report = repo_audit.run_rules(make({"a.py": "eval(x)\n"}))
+        self.assertLessEqual(report["security"], 79)
+        self.assertIn(", security ", repo_audit.render_text(report))
+
+    def test_only_security(self):
+        out, _ = self.run_main("o", "--security", "--json", collect=[make({"a.py": "eval(x)\n"}), make({})])
+        self.assertLessEqual({r["id"] for r in json.loads(out)[0]["results"]}, SECURITY)
+        report = repo_audit.run_rules(make({"a.py": "eval(x)\n"}), security=True)
+        self.assertTrue(repo_audit.render_text(report).startswith("octo/app: security "))
+
+    def test_compare_security_with_an_earlier_full_report(self):
+        files = {"a.py": "eval(x)\nimport os\n"}
+        full, only = repo_audit.run_rules(make(files)), repo_audit.run_rules(make(files), security=True)
+        repo_audit.compare(only, [full])
+        self.assertEqual(only["since"], {"score": full["security"], "fixed": 0, "new": 0, "problems": []})
+
+    def test_earlier_report_saved_by_powershell(self):
+        text = json.dumps([repo_audit.run_rules(make({}, name="o/a"))])
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "before.json")
+            for encoding in ("utf-16", "utf-8-sig", "utf-8"):  # PowerShell 5 writes UTF-16
+                with open(path, "w", encoding=encoding) as f:
+                    f.write(text)
+                with self.subTest(encoding=encoding):
+                    out, _ = self.run_main("o", "--compare", path, collect=[make({}, name="o/a"), make({}, name="o/b")])
+                    self.assertIn("Since last time", out)
 
     def test_private_repositories_with_your_own_token(self):
         repos = [{"full_name": "Me/x"}, {"full_name": "Me/fork", "fork": True}]

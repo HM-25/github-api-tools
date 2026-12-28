@@ -9,6 +9,7 @@ Usage:
     python repo_audit.py owner/repo
     python repo_audit.py owner/repo --html report.html
     python repo_audit.py owner/repo --deep             # also every earlier commit
+    python repo_audit.py owner/repo --security         # only the rules about security
     python repo_audit.py some-user --solo              # every repository, without the rules for teams
     python repo_audit.py --path C:\\projects\\app       # a folder, without GitHub
     python repo_audit.py --list-rules
@@ -32,7 +33,7 @@ from urllib.parse import quote
 
 import audit  # noqa: F401, registers the rules
 from audit import history
-from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SEVERITIES, TEAM, WEIGHTS, File, Repo
+from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SECURITY, SEVERITIES, TEAM, WEIGHTS, File, Repo
 from audit.dependencies import packages
 from audit.problems import PROBLEMS
 from repo_health import list_repos
@@ -196,10 +197,12 @@ def read_folder(folder, config=None, deep=False):
     return repo
 
 
-def run_rules(repo):
-    """Apply every rule. Score: the weighted share of the rules that apply and pass."""
+def run_rules(repo, security=False):
+    """Apply every rule, or only those about security. Score: the weighted share of the rules that apply and pass."""
     results = []
     for rule in RULES:
+        if security and rule.id not in SECURITY:
+            continue
         entry = {"id": rule.id, "group": rule.group, "severity": rule.severity, "title": rule.title,
                  "problem": PROBLEMS[rule.id], "fix": rule.fix}
         if rule.id in repo.disabled:
@@ -218,13 +221,25 @@ def run_rules(repo):
         status = "skipped" if found is None else "failed" if found else "passed"
         results.append({**entry, "status": status, "findings": [
             {"path": f.path, "line": f.line, "text": f.text} for f in found or []]})
-    score = share(results)
-    if any(r["status"] == "failed" and r["severity"] == "error" for r in results):
-        score = min(score, 79)  # nothing with an open error is better than a C
+    score = rate(results)
     return {"repo": repo.name, "url": (repo.fact("info") or {}).get("html_url"),
             "branch": (repo.fact("info") or {}).get("default_branch"), "files": len(repo.files),
-            "score": score, "grade": grade(score), "results": results,
+            "score": score, "grade": grade(score), "security": rate([r for r in results if r["id"] in SECURITY]), "results": results,
             "groups": {g: share([r for r in results if r["group"] == g]) for g in dict.fromkeys(r["group"] for r in results)}}
+
+
+def rate(results):
+    """The score of some results. Nothing with an open error is better than a C."""
+    score = share(results)
+    return min(score, 79) if any(r["status"] == "failed" and r["severity"] == "error" for r in results) else score
+
+
+def verdict(report):
+    """Both grades in one line. The same one is not shown twice when only security was checked."""
+    text = f"{report['grade']} ({report['score']} of 100)"
+    if all(r["id"] in SECURITY for r in report["results"]):
+        return f"security {text}"
+    return f"{text}, security {grade(report['security'])} ({report['security']} of 100)"
 
 
 def share(results):
@@ -254,8 +269,10 @@ def compare(report, previous):
         return Counter((x["id"], x["problem"], f["path"], re.sub(r"\d+", "#", f["text"])) for x in failed(r) for f in x["findings"])
     before = next((r for r in previous if r["repo"].lower() == report["repo"].lower()), None)
     if before:
-        old, new = findings(before), findings(report)
-        report["since"] = {"score": before["score"], "fixed": sum((old - new).values()), "new": sum((new - old).values()),
+        known = {r["id"] for r in report["results"]}  # with --security, compare only those rules
+        old, new = Counter({k: n for k, n in findings(before).items() if k[0] in known}), findings(report)
+        same = len(before["results"]) == len(report["results"])
+        report["since"] = {"score": before["score"] if same else before.get("security"), "fixed": sum((old - new).values()), "new": sum((new - old).values()),
                            "problems": sorted({problem for _, problem, _, _ in new - old})}
 
 
@@ -281,7 +298,7 @@ def link(report, finding):
 
 
 def render_text(report, shown=SHOWN, passed=False):
-    out = [f"{report['repo']}: {report['grade']} ({report['score']} of 100)", counts(report), *filter(None, [progress(report)]), ""]
+    out = [f"{report['repo']}: {verdict(report)}", counts(report), *filter(None, [progress(report)]), ""]
     width = max(len(g) for g in report["groups"])
     for group, score in report["groups"].items():
         bar = "" if score is None else "#" * round(score / 5)
@@ -309,7 +326,7 @@ def cell(text):
 
 
 def render_markdown(report, shown=SHOWN):
-    out = [f"# Audit of {report['repo']}: {report['grade']} ({report['score']} of 100)", "", counts(report), "", *([progress(report), ""] if progress(report) else []),
+    out = [f"# Audit of {report['repo']}: {verdict(report)}", "", counts(report), "", *([progress(report), ""] if progress(report) else []),
            "| Area | Score |", "|---|---|"]
     out += [f"| {g} | {'n/a' if s is None else f'{s}%'} |" for g, s in report["groups"].items()]
     for severity, heading in zip(SEVERITIES, ("Errors", "Warnings", "Info")):
@@ -349,15 +366,15 @@ def render_html(reports):
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">', '<meta name="viewport" content="width=device-width">',
            "<title>Repository audit</title>", f"<style>{STYLE}</style></head><body>"]
     if len(reports) > 1:
-        out.append("<h1>Repository audit</h1><table><tr><th>Repository<th>Grade<th>Score<th>Errors<th>Warnings<th>Info</tr>")
+        out.append("<h1>Repository audit</h1><table><tr><th>Repository<th>Grade<th>Score<th>Security<th>Errors<th>Warnings<th>Info</tr>")
         for i, r in enumerate(reports):
             numbers = "".join(f"<td>{len(failed(r, s))}" for s in SEVERITIES)
-            out.append(f'<tr><td><a href="#r{i}">{esc(r["repo"])}</a><td>{r["grade"]}<td>{r["score"]}{numbers}</tr>')
+            out.append(f'<tr><td><a href="#r{i}">{esc(r["repo"])}</a><td>{r["grade"]}<td>{r["score"]}<td>{grade(r["security"])}{numbers}</tr>')
         out.append("</table>")
     for i, r in enumerate(reports):
         name = f'<a href="{esc(r["url"])}">{esc(r["repo"])}</a>' if r["url"] else esc(r["repo"])
         out.append(f'<section class="repo" id="r{i}"><div class="top"><div class="grade">{r["grade"]}</div><div><h1>{name}</h1>'
-                   f'<p>{r["score"]} of 100</p><p class="soft">{counts(r)}</p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
+                   f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
         for group, score in r["groups"].items():
             text = "n/a" if score is None else f"{score}%"
             out.append(f'<div><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div></div>')
@@ -385,7 +402,7 @@ def render_html(reports):
 
 def render_overview(reports):
     width = max(len(r["repo"]) for r in reports)
-    return "\n".join([f"{r['repo']:<{width}}  {r['grade']:<3}  {'' if r['score'] is None else r['score']:>3}  {counts(r)}" for r in reports])
+    return "\n".join([f"{r['repo']:<{width}}  {r['grade']:<3}  {'' if r['score'] is None else r['score']:>3}  security {grade(r['security']):<3}  {counts(r)}" for r in reports])
 
 
 def load_rules(path):
@@ -409,6 +426,7 @@ def main():
     p.add_argument("--rules", metavar="FILE", help=f"JSON file with own rules, used instead of {CONFIG} in the repository")
     p.add_argument("--list-rules", action="store_true", help="list every rule and stop")
     p.add_argument("--deep", action="store_true", help="also search every earlier commit for secrets (needs Git, downloads the history)")
+    p.add_argument("--security", action="store_true", help="check only security")
     p.add_argument("--solo", action="store_true", help="leave out the rules that only make sense for a team")
     p.add_argument("--compare", metavar="FILE", help="show what changed since an earlier report made with --json")
     p.add_argument("--all", action="store_true", help="show every finding and the rules that passed")
@@ -437,7 +455,7 @@ def main():
     except (OSError, ValueError, TypeError, AttributeError) as e:
         p.error(f"cannot use {args.rules}: {e}")
     try:
-        previous = json.loads(Path(args.compare).read_text(encoding="utf-8-sig")) if args.compare else []
+        previous = json.loads(Path(args.compare).read_bytes()) if args.compare else []
         if not all(isinstance(r, dict) and {"repo", "score", "results"} <= r.keys() for r in previous):
             raise ValueError("not a report of repo_audit --json")
     except (OSError, ValueError, TypeError) as e:
@@ -446,7 +464,7 @@ def main():
     def audit_one(repo):
         if args.solo:
             repo.disabled |= TEAM
-        report = run_rules(repo)
+        report = run_rules(repo, args.security)
         compare(report, previous)
         return report
 

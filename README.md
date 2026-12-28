@@ -179,6 +179,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 python repo_audit.py owner/repo
 python repo_audit.py owner/repo --html report.html   # also write a report to open in a browser
 python repo_audit.py owner/repo --deep               # also search every earlier commit (needs Git)
+python repo_audit.py owner/repo --security           # only the rules about security
 python repo_audit.py some-user --solo                # every repository, without the rules for teams
 python repo_audit.py --path ../my-project            # a folder on this computer, without GitHub
 python repo_audit.py --list-rules
@@ -188,21 +189,23 @@ python repo_audit.py --list-rules
 
 With a token of your own account, `python repo_audit.py your-name` includes your private repositories. If the rate limit stops it, the finished repositories are still shown.
 
+All steps on Windows, from installing Python to reading the report: [HOW TO USE](HOW%20TO%20USE.md).
+
 `--all` shows every finding, `--fail-on error` makes it usable in a workflow, and `--markdown` and `--json` work as in the other tools.
 
 Example:
 
 ```
-HM-25/github-repo-audit: A (93 of 100)
-0 errors, 2 warnings, 13 info, 72 passed
+octocat/app: B (86 of 100), security A (94 of 100)
+0 errors, 6 warnings, 9 info, 81 passed
 
 WARNINGS
-  Default branch is protected  [branch-protection]
+  The default branch is not protected  [branch-protection]
       main is not protected
       Fix: Settings > Rules or Branches: require a pull request and passing checks before merging.
 ```
 
-**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C.
+**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 72 rules about security also get a grade of their own.
 
 **Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:
 

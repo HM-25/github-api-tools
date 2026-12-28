@@ -1,7 +1,4 @@
-"""Rules for GLPI and WordPress plugins. They only apply when the repository is one.
-
-The GLPI rules follow GLPI's own source and changelog, up to version 12.0.
-"""
+"""Rules for GLPI and WordPress plugins. They only apply when the repository is one. More for GLPI is in glpi.py."""
 
 import re
 
@@ -86,27 +83,6 @@ def glpi_csrf(repo):
     if not version or version >= (11,):
         return None
     return [] if re.search(r"csrf_compliant", repo.text("setup.php"), re.I) else [Finding("missing", "setup.php")]
-
-
-@rule("glpi-queries", GLPI, "error", "No database calls that GLPI removed", "Use $DB->request(), insert(), update() and delete(), or doQuery() during installation.")
-def glpi_queries(repo):
-    version = oldest(repo) if glpi(repo) else None
-    if not version or version < (11,):
-        return None
-    return list(repo.grep(r"\$(DB|DBread|db)->(query|queryOrDie|doQueryOrDie)\s*\(", repo.texts("php")))
-
-
-@rule("glpi-outdated", GLPI, "info", "Nothing left over from older GLPI versions", "Delete the line, supported versions of GLPI no longer use it.")
-def glpi_outdated(repo):
-    version = oldest(repo) if glpi(repo) else None
-    if not version:
-        return None
-    paths, found = repo.texts("php"), []
-    if version >= (11,):
-        found += repo.grep(r"(?i)csrf_compliant|addslashes_deep|stripslashes_deep", paths, strings=True)
-    if version >= (12,):
-        found += repo.grep(r"inc/includes\.php", paths, strings=True)
-    return found
 
 
 def wordpress(repo):

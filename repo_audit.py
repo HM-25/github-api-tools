@@ -35,6 +35,7 @@ import audit  # noqa: F401, registers the rules
 from audit import history
 from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SECURITY, SEVERITIES, TEAM, WEIGHTS, File, Repo
 from audit.dependencies import packages
+from audit.glpi import readiness
 from audit.problems import PROBLEMS
 from repo_health import list_repos
 from repo_stats import API, explain, fetch, paged
@@ -225,6 +226,7 @@ def run_rules(repo, security=False):
     return {"repo": repo.name, "url": (repo.fact("info") or {}).get("html_url"),
             "branch": (repo.fact("info") or {}).get("default_branch"), "files": len(repo.files),
             "score": score, "grade": grade(score), "security": rate([r for r in results if r["id"] in SECURITY]), "results": results,
+            "glpi": readiness(repo),
             "groups": {g: share([r for r in results if r["group"] == g]) for g in dict.fromkeys(r["group"] for r in results)}}
 
 
@@ -263,6 +265,18 @@ def counts(report):
     return ", ".join(numbers) + f", {passed} passed"
 
 
+def glpi_line(report):
+    """'GLPI 11: no problems found | GLPI 12: 3 problems', or None if it is no GLPI plugin."""
+    if not report["glpi"]:
+        return None
+    parts = []
+    for v in report["glpi"]["versions"]:
+        count = v["problems"]
+        parts.append(f"GLPI {v['version']}: " + (f"{count} problem{'s' if count > 1 else ''}" if count else "no problems found")
+                     + ("" if v["allowed"] else " (setup.php does not allow it yet)"))
+    return " | ".join(parts)
+
+
 def compare(report, previous):
     """Count what was fixed and what is new since an earlier --json report."""
     def findings(r):
@@ -298,7 +312,7 @@ def link(report, finding):
 
 
 def render_text(report, shown=SHOWN, passed=False):
-    out = [f"{report['repo']}: {verdict(report)}", counts(report), *filter(None, [progress(report)]), ""]
+    out = [f"{report['repo']}: {verdict(report)}", counts(report), *filter(None, [glpi_line(report), progress(report)]), ""]
     width = max(len(g) for g in report["groups"])
     for group, score in report["groups"].items():
         bar = "" if score is None else "#" * round(score / 5)
@@ -326,7 +340,7 @@ def cell(text):
 
 
 def render_markdown(report, shown=SHOWN):
-    out = [f"# Audit of {report['repo']}: {verdict(report)}", "", counts(report), "", *([progress(report), ""] if progress(report) else []),
+    out = [f"# Audit of {report['repo']}: {verdict(report)}", "", counts(report), "", *[t for line in (glpi_line(report), progress(report)) if line for t in (line, "")],
            "| Area | Score |", "|---|---|"]
     out += [f"| {g} | {'n/a' if s is None else f'{s}%'} |" for g, s in report["groups"].items()]
     for severity, heading in zip(SEVERITIES, ("Errors", "Warnings", "Info")):
@@ -374,7 +388,7 @@ def render_html(reports):
     for i, r in enumerate(reports):
         name = f'<a href="{esc(r["url"])}">{esc(r["repo"])}</a>' if r["url"] else esc(r["repo"])
         out.append(f'<section class="repo" id="r{i}"><div class="top"><div class="grade">{r["grade"]}</div><div><h1>{name}</h1>'
-                   f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
+                   f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p><p><b>{esc(glpi_line(r) or "")}</b></p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
         for group, score in r["groups"].items():
             text = "n/a" if score is None else f"{score}%"
             out.append(f'<div><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div></div>')

@@ -8,7 +8,8 @@ packages. It reads the files, but never runs them and never changes anything.
 Usage:
     python repo_audit.py owner/repo
     python repo_audit.py owner/repo --html report.html
-    python repo_audit.py some-user                     # every repository, worst first
+    python repo_audit.py owner/repo --deep             # also every earlier commit
+    python repo_audit.py some-user --solo              # every repository, without the rules for teams
     python repo_audit.py --path C:\\projects\\app       # a folder, without GitHub
     python repo_audit.py --list-rules
 """
@@ -21,17 +22,21 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 import traceback
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
 import audit  # noqa: F401, registers the rules
-from audit.core import CONFIG, LIMITS, RULES, SEVERITIES, WEIGHTS, File, Repo
+from audit import history
+from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SEVERITIES, TEAM, WEIGHTS, File, Repo
 from audit.dependencies import packages
+from audit.problems import PROBLEMS
 from repo_health import list_repos
-from repo_stats import API, explain, fetch
+from repo_stats import API, explain, fetch, paged
 
 READ_LIMIT = 1_000_000  # larger files are listed, but not read
 SHOWN = 5
@@ -118,7 +123,27 @@ def shared_files(owner, token, cache):
     return cache[owner]
 
 
-def collect(info, token, config=None, cache=None):
+def repositories(target, token, forks, archived):
+    """The repositories to check. For your own account and token that includes the private ones."""
+    me = ask("/user", token) if token and "/" not in target else None
+    if me and me.get("login", "").lower() == target.lower():
+        return [r for r in paged("/user/repos?affiliation=owner", token)
+                if (forks or not r.get("fork")) and (archived or not r.get("archived"))]
+    return list_repos(target, token, forks, archived)
+
+
+def read_history(folder, limits, clone=None, token=None):
+    """What --deep finds in the earlier commits, or None if that is not possible."""
+    try:
+        if clone:
+            history.clone(clone, folder, token)
+        return history.scan(folder, limits["file_megabytes"])
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"The history could not be read: {e}", file=sys.stderr)
+        return None
+
+
+def collect(info, token, config=None, cache=None, deep=False):
     """Fetch everything the rules need: about 10 API calls per repository."""
     name, ref = info["full_name"], info["default_branch"]
     base, owner = f"/repos/{name}", name.split("/")[0]
@@ -132,6 +157,7 @@ def collect(info, token, config=None, cache=None):
             if item["type"] == "blob" and item["path"] not in files:
                 files[item["path"]] = File(item["path"], item.get("size", 0))
         facts["commits"] = ask(f"{base}/commits?per_page=100", token)
+        facts["rulesets"] = ask(f"{base}/rules/branches/{quote(ref, safe='')}", token)
     facts["runs"] = (ask(f"{base}/actions/runs?per_page=50&branch={quote(ref, safe='')}", token) or {}).get("workflow_runs")
     facts["releases"] = ask(f"{base}/releases?per_page=30", token)
     facts["pulls"] = ask(f"{base}/pulls?state=open&per_page=100", token)
@@ -139,14 +165,17 @@ def collect(info, token, config=None, cache=None):
     facts["shared"] = shared_files(owner, token, {} if cache is None else cache) if not name.endswith("/.github") else set()
     repo = Repo(name, files.values(), facts, config)
     repo.facts["advisories"] = find_advisories(repo, token)
+    if deep and branch:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            repo.facts["history"] = read_history(folder, repo.limits, name, token)
     return repo
 
 
-def read_folder(folder, config=None):
+def read_folder(folder, config=None, deep=False):
     """The same for a folder on this computer. In a Git folder only the files Git knows are read."""
     root = Path(folder).resolve()
     try:
-        listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        listed = subprocess.run(["git", "-C", str(root), *history.SAFE, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                                 capture_output=True, check=True).stdout.decode("utf-8", "replace").split("\0")
         paths = [root / p for p in listed if p]
     except (OSError, subprocess.CalledProcessError):
@@ -159,16 +188,23 @@ def read_folder(folder, config=None):
         elif path.is_file():
             size = path.stat().st_size
             files.append(File(name, size, path.read_bytes() if size <= READ_LIMIT else None))
-    return Repo(root.name, files, {}, config)
+    repo = Repo(root.name, files, {}, config)
+    if deep:
+        repo.facts["history"] = read_history(str(root), repo.limits)
+    return repo
 
 
 def run_rules(repo):
     """Apply every rule. Score: the weighted share of the rules that apply and pass."""
     results = []
     for rule in RULES:
-        entry = {"id": rule.id, "group": rule.group, "severity": rule.severity, "title": rule.title, "fix": rule.fix}
+        entry = {"id": rule.id, "group": rule.group, "severity": rule.severity, "title": rule.title,
+                 "problem": PROBLEMS[rule.id], "fix": rule.fix}
         if rule.id in repo.disabled:
             results.append({**entry, "status": "disabled", "findings": []})
+            continue
+        if repo.is_profile and rule.id in NOT_FOR_PROFILES:
+            results.append({**entry, "status": "skipped", "findings": []})
             continue
         try:
             found = rule.check(repo)
@@ -210,6 +246,26 @@ def counts(report):
     return ", ".join(numbers) + f", {passed} passed"
 
 
+def compare(report, previous):
+    """Count what was fixed and what is new since an earlier --json report."""
+    def findings(r):
+        return Counter((x["id"], x["problem"], f["path"], re.sub(r"\d+", "#", f["text"])) for x in failed(r) for f in x["findings"])
+    before = next((r for r in previous if r["repo"].lower() == report["repo"].lower()), None)
+    if before:
+        old, new = findings(before), findings(report)
+        report["since"] = {"score": before["score"], "fixed": sum((old - new).values()), "new": sum((new - old).values()),
+                           "problems": sorted({problem for _, problem, _, _ in new - old})}
+
+
+def progress(report):
+    """One line about the change since the earlier report, or None."""
+    since = report.get("since")
+    if not since:
+        return None
+    return f"Since last time: {since['score']} to {report['score']}, {since['fixed']} fixed, {since['new']} new" + (
+        f" ({', '.join(since['problems'][:5])})" if since["problems"] else "")
+
+
 def place(finding):
     where = f"{finding['path']}:{finding['line']}" if finding["line"] else finding["path"]
     return ": ".join(part for part in (where, finding["text"]) if part)
@@ -223,7 +279,7 @@ def link(report, finding):
 
 
 def render_text(report, shown=SHOWN, passed=False):
-    out = [f"{report['repo']}: {report['grade']} ({report['score']} of 100)", counts(report), ""]
+    out = [f"{report['repo']}: {report['grade']} ({report['score']} of 100)", counts(report), *filter(None, [progress(report)]), ""]
     width = max(len(g) for g in report["groups"])
     for group, score in report["groups"].items():
         bar = "" if score is None else "#" * round(score / 5)
@@ -233,7 +289,7 @@ def render_text(report, shown=SHOWN, passed=False):
         if rules:
             out += ["", heading]
         for r in rules:
-            out.append(f"  {r['title']}  [{r['id']}]")
+            out.append(f"  {r['problem']}  [{r['id']}]")
             limit = len(r["findings"]) if shown is None else shown
             out += [f"      {place(f)}" for f in r["findings"][:limit]]
             if len(r["findings"]) > limit:
@@ -251,7 +307,7 @@ def cell(text):
 
 
 def render_markdown(report, shown=SHOWN):
-    out = [f"# Audit of {report['repo']}: {report['grade']} ({report['score']} of 100)", "", counts(report), "",
+    out = [f"# Audit of {report['repo']}: {report['grade']} ({report['score']} of 100)", "", counts(report), "", *([progress(report), ""] if progress(report) else []),
            "| Area | Score |", "|---|---|"]
     out += [f"| {g} | {'n/a' if s is None else f'{s}%'} |" for g, s in report["groups"].items()]
     for severity, heading in zip(SEVERITIES, ("Errors", "Warnings", "Info")):
@@ -263,7 +319,7 @@ def render_markdown(report, shown=SHOWN):
             where = [f"[{cell(place(f))}]({link(report, f)})" if link(report, f) else cell(place(f)) for f in r["findings"][:limit]]
             if len(r["findings"]) > limit:
                 where.append(f"and {len(r['findings']) - limit} more")
-            out.append(f"| {cell(r['title'])} | {'<br>'.join(where)} | {cell(r['fix'])} |")
+            out.append(f"| {cell(r['problem'])} | {'<br>'.join(where)} | {cell(r['fix'])} |")
     return "\n".join(out) + "\n"
 
 
@@ -299,7 +355,7 @@ def render_html(reports):
     for i, r in enumerate(reports):
         name = f'<a href="{esc(r["url"])}">{esc(r["repo"])}</a>' if r["url"] else esc(r["repo"])
         out.append(f'<section class="repo" id="r{i}"><div class="top"><div class="grade">{r["grade"]}</div><div><h1>{name}</h1>'
-                   f'<p>{r["score"]} of 100</p><p class="soft">{counts(r)}</p></div></div><div class="groups">')
+                   f'<p>{r["score"]} of 100</p><p class="soft">{counts(r)}</p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
         for group, score in r["groups"].items():
             text = "n/a" if score is None else f"{score}%"
             out.append(f'<div><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div></div>')
@@ -314,7 +370,7 @@ def render_html(reports):
                     target = link(r, f)
                     items.append(f'<li><a href="{esc(target)}">{esc(place(f))}</a>' if target else f"<li>{esc(place(f))}")
                 opened = " open" if severity == "error" else ""
-                out.append(f'<details class="{severity}"{opened}><summary><b>{esc(rule["title"])}</b> <span>{len(items)} | {rule["id"]}</span></summary>'
+                out.append(f'<details class="{severity}"{opened}><summary><b>{esc(rule["problem"])}</b> <span>{len(items)} | {rule["id"]}</span></summary>'
                            f'<div><p>{esc(rule["fix"])}</p><ul>{"".join(items)}</ul></div></details>')
         for status, heading in (("passed", "Passed"), ("skipped", "Does not apply"), ("disabled", "Switched off"), ("crashed", "Not checked, the rule crashed")):
             rules = [x for x in r["results"] if x["status"] == status]
@@ -350,6 +406,9 @@ def main():
     p.add_argument("--path", metavar="FOLDER", help="check a folder on this computer instead, without GitHub")
     p.add_argument("--rules", metavar="FILE", help=f"JSON file with own rules, used instead of {CONFIG} in the repository")
     p.add_argument("--list-rules", action="store_true", help="list every rule and stop")
+    p.add_argument("--deep", action="store_true", help="also search every earlier commit for secrets (needs Git, downloads the history)")
+    p.add_argument("--solo", action="store_true", help="leave out the rules that only make sense for a team")
+    p.add_argument("--compare", metavar="FILE", help="show what changed since an earlier report made with --json")
     p.add_argument("--all", action="store_true", help="show every finding and the rules that passed")
     p.add_argument("--html", metavar="FILE", help="also write a report to open in a browser")
     p.add_argument("--fail-on", choices=SEVERITIES, help="exit with status 1 if a rule of this severity or worse fails")
@@ -375,15 +434,34 @@ def main():
         config = load_rules(args.rules) if args.rules else None
     except (OSError, ValueError, TypeError, AttributeError) as e:
         p.error(f"cannot use {args.rules}: {e}")
+    try:
+        previous = json.loads(Path(args.compare).read_text(encoding="utf-8-sig")) if args.compare else []
+        if not all(isinstance(r, dict) and {"repo", "score", "results"} <= r.keys() for r in previous):
+            raise ValueError("not a report of repo_audit --json")
+    except (OSError, ValueError, TypeError) as e:
+        p.error(f"cannot compare with {args.compare}: {e}")
+
+    def audit_one(repo):
+        if args.solo:
+            repo.disabled |= TEAM
+        report = run_rules(repo)
+        compare(report, previous)
+        return report
 
     if args.path:
-        reports = [run_rules(read_folder(args.path, config))]
+        reports = [audit_one(read_folder(args.path, config, args.deep))]
     else:
         token, cache, reports = os.environ.get("GITHUB_TOKEN"), {}, []
-        infos = list_repos(args.target, token, args.include_forks, args.include_archived)
+        infos = repositories(args.target, token, args.include_forks, args.include_archived)
         for number, info in enumerate(infos, 1):
             print(f"Checking {info['full_name']} ({number} of {len(infos)})", file=sys.stderr)
-            reports.append(run_rules(collect(info, token, config, cache)))
+            try:
+                reports.append(audit_one(collect(info, token, config, cache, args.deep)))
+            except SystemExit as e:  # for example the rate limit: show what is finished
+                if not reports:
+                    raise
+                print(f"{e}\nStopped after {len(reports)} of {len(infos)} repositories, the rest is not in this report.", file=sys.stderr)
+                break
         reports.sort(key=lambda r: (r["score"] is None, r["score"], r["repo"].lower()))
     if not reports:
         print("No repositories to check.")

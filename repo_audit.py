@@ -36,6 +36,7 @@ from audit import history
 from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SECURITY, SEVERITIES, TEAM, WEIGHTS, File, Repo
 from audit.dependencies import packages
 from audit.glpi import readiness
+from audit.glpi_security import worksheet
 from audit.problems import PROBLEMS
 from repo_health import list_repos
 from repo_stats import API, explain, fetch, paged
@@ -475,6 +476,7 @@ def main():
     p.add_argument("--all", action="store_true", help="show every finding and the rules that passed")
     p.add_argument("--html", metavar="FILE", help="also write a report to open in a browser")
     p.add_argument("--sarif", metavar="FILE", help="also write the findings for GitHub's Security tab (one repository or folder)")
+    p.add_argument("--review-list", metavar="FILE", help="also write a checklist for a security review by hand (GLPI plugins)")
     p.add_argument("--fail-on", choices=SEVERITIES, help="exit with status 1 if a rule of this severity or worse fails")
     p.add_argument("--include-forks", action="store_true", help="also check forks (skipped by default)")
     p.add_argument("--include-archived", action="store_true", help="also check archived repositories")
@@ -494,6 +496,8 @@ def main():
         p.error("target must be owner/repo or a user or organization name")
     if args.sarif and args.target and "/" not in args.target:
         p.error("--sarif needs one repository or folder")
+    if args.review_list and args.target and "/" not in args.target:
+        p.error("--review-list needs one repository or folder")
     if args.path and not Path(args.path).is_dir():
         p.error(f"no such folder: {args.path}")
     try:
@@ -511,6 +515,8 @@ def main():
         if args.solo:
             repo.disabled |= TEAM
         report = run_rules(repo, args.security)
+        if args.review_list:
+            write(args.review_list, worksheet(repo) or "This is no GLPI plugin.\n")
         compare(report, previous)
         return report
 

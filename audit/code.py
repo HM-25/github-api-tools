@@ -75,10 +75,10 @@ def pattern_rule(rule_id, severity, title, fix, extensions, pattern, strings=Fal
 pattern_rule("php-eval", "error", "PHP: no eval", "Write the code out, or call a function by name from a fixed list.",
              ["php"], r"(?<![\w>:$.])(eval|create_function)\s*\(", unless=r"function\s+(eval|create_function)")
 pattern_rule("php-output", "error", "PHP: input is escaped before output", "Wrap it in htmlspecialchars(), or let the template escape it.",
-             ["php"], r"(\becho\b|\bprint\b|<\?=)[^;(]*(\b(trim|strtolower|strtoupper|ucfirst|urldecode|stripslashes|nl2br|sprintf|implode)\([^;(]*)*" + INPUT, strings=True,
+             ["php"], r"(\becho\b|\bprint\b|<\?=)[^;(]*(\b(trim|strtolower|strtoupper|ucfirst|urldecode|stripslashes|nl2br|sprintf|implode)\([^;(]*)*(?<!\[)" + INPUT + r"(\[[^\]]*\])*(?!\s*(::|->|\[))", strings=True,
              unless=r"htmlspecialchars|htmlentities|htmlescape|esc_\w+|intval|\(int\)|urlencode|json_encode|cleanInputs|isset\([^)]*\)\s*\?\s*[\"']")
 pattern_rule("php-sql", "error", "PHP: no input inside SQL", "Use prepared statements or the query builder.",
-             ["php"], r"(?i)\b(select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where)\b[^;]*" + INPUT, strings=True,
+             ["php"], r"(?i)\b(select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where(?![\"']))\b[^;]*" + INPUT, strings=True,
              unless=r"intval|\(int\)|->(escape|quote|prepare)")
 pattern_rule("php-sql-variables", "warning", "PHP: no variables glued into SQL", "Use prepared statements or the query builder.",
              ["php"], r"(?i)[\"']\s*(select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from)\b[^;]*(\$\w+|\{\$|[\"']\s*\.\s*\$)", strings=True,
@@ -94,7 +94,7 @@ pattern_rule("php-password", "error", "PHP: passwords use password_hash", "md5 a
 pattern_rule("php-extract", "warning", "PHP: input does not create variables", "Read each value by name.",
              ["php"], r"\b(extract|parse_str)\s*\(\s*" + INPUT, strings=True)
 pattern_rule("php-removed", "error", "PHP: no removed functions", "They are gone since PHP 7 or 8, use mysqli or PDO, preg_ and foreach.",
-             ["php"], r"(?<![\w>:$.])(mysql_(query|connect|fetch_\w+|real_escape_string|num_rows)|ereg|eregi|split|each|get_magic_quotes_gpc)\s*\(",
+             ["php"], r"(?<![\w>:$.])(mysql_(query|connect|fetch_\w+|real_escape_string|num_rows)|ereg|eregi|each|get_magic_quotes_gpc)\s*\(",
              unless=r"function\s+\w+\s*\(")
 pattern_rule("php-silence", "info", "PHP: errors are not silenced with @", "Check for the error instead of hiding it.",
              ["php"], r"(?<![\w@])@\$?[a-zA-Z_]\w*\s*(\(|->|::)")

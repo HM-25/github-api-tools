@@ -21,7 +21,7 @@ TOKENS = [
     ("password in a URL", r"\b(?!https?://[^/\s]*(?:user|name|example))[a-z][a-z0-9+]*://[^\s:/@\"'<>{}$]+:(?![<{$*%])[^\s:/@\"'<>{}$]{6,}@"),
 ]
 TOKENS = [(name, re.compile(pattern)) for name, pattern in TOKENS]
-ASSIGNED = re.compile(r"""(?i)[\w.-]*(passw(?:or)?d|passwd|secret|api_?key|access_?key|auth_?token|private_?key)["'\]]*\s*(?:=>|:=|[:=])\s*(["'])([^"'\s]{8,})\2""")
+ASSIGNED = re.compile(r"""(?i)(passw(?:or)?d|passwd|secret|api_?key|access_?key|auth_?token|private_?key)["'\]]*\s*(?:=>|:=|[:=])\s*(["'])([^"'\s]{8,})\2""")
 PLACEHOLDER = re.compile(r"(?i)example|change|your|xxx|placeholder|dummy|sample|test|secret|passw|token|key|\*{3}|\.{3}|[<>{}$%()\[\]]|^[a-z_.-]+$|^(.)\1+$")
 SENSITIVE = re.compile(r"(?i)(^|/)(\.env(\.(?!example|sample|template|dist|test)[\w-]+)?|\.htpasswd|\.pgpass|\.netrc|id_(rsa|dsa|ecdsa|ed25519)"
                        r"|wp-config\.php|config_db\.php|glpicrypt\.key|credentials\.json|[^/]+\.(pfx|p12|jks|keystore|kdbx|ovpn|ppk))$")
@@ -35,7 +35,7 @@ def secrets(repo):
     for path in repo.texts(foreign=True):
         for number, line in enumerate(repo.text(path).split("\n"), 1):
             found += [Finding(name, path, number) for name, pattern in TOKENS if pattern.search(line[:5000])
-                      and not (name == "private key" and TESTS.search(path))]  # made up for the tests
+                      and not (name in ("private key", "password in a URL") and TESTS.search(path))]  # made up for the tests
     return found
 
 

@@ -126,7 +126,7 @@ def mixed_indentation(repo):
     found = []
     for path in styled(repo):
         text = repo.text(path)
-        tabs, spaces = len(re.findall(r"^\t+\S", text, re.M)), len(re.findall(r"^(?: {2}| {4})+[^\s*]", text, re.M))
+        tabs, spaces = len(re.findall(r"^\t+\S", text, re.M)), len(re.findall(r"^(?: {2})+[^\s*]", text, re.M))
         if min(tabs, spaces) > 2:
             found.append(Finding(f"{tabs} lines with tabs, {spaces} with spaces", path))
     return found

@@ -44,7 +44,7 @@ def scan(folder, megabytes):
                 line = raw[1:5000].decode("utf-8", "replace")
                 for name, pattern in TOKENS:
                     match = pattern.search(line)
-                    if match and (name, match.group()) not in seen and not (name == "private key" and TESTS.search(path)):
+                    if match and (name, match.group()) not in seen and not (name in ("private key", "password in a URL") and TESTS.search(path)):
                         seen.add((name, match.group()))
                         result["secrets"].append((name, path, commit))
     objects = subprocess.run([*git, "rev-list", "--objects", "--all"], capture_output=True, check=True).stdout

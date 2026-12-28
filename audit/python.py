@@ -19,7 +19,7 @@ def parse(repo, path):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 repo._cache[key] = ast.parse(repo.text(path))
-        except (SyntaxError, ValueError, RecursionError) as e:
+        except (SyntaxError, ValueError, RecursionError, MemoryError) as e:
             repo._cache[key] = e
     return repo._cache[key]
 

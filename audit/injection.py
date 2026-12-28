@@ -10,9 +10,9 @@ GROUP = "Input and protection"
 INPUT = r"\$_(?:GET|POST|REQUEST|COOKIE)\b"
 ASSIGN = re.compile(r"(?<![\w>$])\$(\w+)\s*\.?=(?![=>])\s*(.*)")
 CLEAN = re.compile(r"(?i)intval|floatval|\((int|integer|float|bool|boolean)\)|html(specialchars|entities|escape)|\besc_|sanitize|escape|filter_|quote\("
-                   r"|password_|basename|in_array|array_key_exists|array_search|absint|is_(numeric|int|array)|ctype_|preg_match|count\(|hash\(|md5|sha1|match\s*\(")
+                   r"|password_|basename|in_array|array_key_exists|array_search|absint|is_(numeric|int|array)|ctype_|preg_match|count\(|hash\(|realpath|md5|sha1|match\s*\(")
 TESTED = re.compile(r"(?i)\b(isset|empty|array_key_exists)\s*\([^()]*(\([^()]*\)[^()]*)*\)")
-SQL = r"(?i)\b(?:select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where|order\s+by)\b[^;]*"
+SQL = r"(?i)\b(?:select\s.+\sfrom|insert\s+into|update\s.+\sset|delete\s+from|where(?![\"'])|order\s+by(?![\"']))\b[^;]*"
 
 
 PASS_ON = re.compile(r"(trim|strtolower|strtoupper|ucfirst|urldecode|stripslashes|nl2br|sprintf|implode|str_replace|substr|array_merge)$")
@@ -65,7 +65,7 @@ taint_rule("flow-files", "error", "PHP: input does not choose files", "Compare i
 taint_rule("flow-shell", "error", "PHP: input does not reach a shell", "Use escapeshellarg() for every argument, or no shell at all.",
            r"(?<![\w>:$.])(?:shell_exec|exec|system|passthru|popen|proc_open)\s*\([^;]*INPUT")
 taint_rule("flow-redirect", "warning", "PHP: input does not choose the next page", "Allow only addresses of your own site.",
-           r"(?:header\s*\(\s*[\"']Location:|wp_redirect\s*\(|Html::redirect\s*\()[^;]*INPUT")
+           r"(?:header\s*\(\s*[\"']Location:\s*(?:[\"']\s*\.\s*)?|wp_redirect\s*\(\s*|Html::redirect\s*\(\s*)INPUT")
 
 
 def protection(rule_id, severity, title, fix, extensions, pattern, unless=None):

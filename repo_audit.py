@@ -148,6 +148,8 @@ def collect(info, token, config=None, cache=None, deep=False):
     name, ref = info["full_name"], info["default_branch"]
     base, owner = f"/repos/{name}", name.split("/")[0]
     branch = ask(f"{base}/branches/{quote(ref, safe='')}", token)
+    if not branch and info.get("size"):  # better no result than one that calls every file missing
+        sys.exit(f"Cannot read the files of {name}, the token may not have access to them")
     facts = {"info": info, "branch": branch}
     files = {}
     if branch:  # an empty repository has none

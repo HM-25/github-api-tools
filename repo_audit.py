@@ -419,6 +419,35 @@ def render_overview(reports):
     return "\n".join([f"{r['repo']:<{width}}  {r['grade']:<3}  {'' if r['score'] is None else r['score']:>3}  security {grade(r['security']):<3}  {counts(r)}" for r in reports])
 
 
+def render_sarif(report):
+    """The findings that have a file, in the format GitHub reads for its Security tab."""
+    levels = {"error": ("error", "8.0"), "warning": ("warning", "5.0"), "info": ("note", "2.0")}
+    rules, results = [], []
+    for r in failed(report):
+        level, score = levels[r["severity"]]
+        found = [f for f in r["findings"] if f["path"]]
+        if not found:
+            continue
+        rules.append({"id": r["id"], "shortDescription": {"text": r["problem"]}, "fullDescription": {"text": r["problem"]},
+                      "help": {"text": r["fix"]}, "defaultConfiguration": {"level": level},
+                      "properties": {"tags": ["security"], "security-severity": score} if r["id"] in SECURITY else {"tags": [r["group"]]}})
+        for f in found:
+            place = {"artifactLocation": {"uri": quote(f["path"])}, "region": {"startLine": f["line"] or 1}}
+            text = f"{r['problem']}: {f['text']}" if f["text"] else r["problem"]
+            results.append({"ruleId": r["id"], "level": level, "message": {"text": f"{text}\n{r['fix']}"}, "locations": [{"physicalLocation": place}]})
+    driver = {"name": "repo_audit", "informationUri": "https://github.com/HM-25/github-repo-audit", "rules": rules}
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{"tool": {"driver": driver}, "results": results}]}
+
+
+def write(path, text):
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError as e:
+        sys.exit(f"Cannot write {path}: {e}")
+    print(f"\nReport written to {path}", file=sys.stderr)
+
+
 def load_rules(path):
     """Own rules: {"disable": [rule ids], "exclude": [file patterns], "limits": {name: number}}."""
     with open(path, encoding="utf-8-sig") as f:
@@ -445,6 +474,7 @@ def main():
     p.add_argument("--compare", metavar="FILE", help="show what changed since an earlier report made with --json")
     p.add_argument("--all", action="store_true", help="show every finding and the rules that passed")
     p.add_argument("--html", metavar="FILE", help="also write a report to open in a browser")
+    p.add_argument("--sarif", metavar="FILE", help="also write the findings for GitHub's Security tab (one repository or folder)")
     p.add_argument("--fail-on", choices=SEVERITIES, help="exit with status 1 if a rule of this severity or worse fails")
     p.add_argument("--include-forks", action="store_true", help="also check forks (skipped by default)")
     p.add_argument("--include-archived", action="store_true", help="also check archived repositories")
@@ -462,6 +492,8 @@ def main():
         p.error("give a repository, a user or an organization, or --path with a folder")
     if args.target and not re.fullmatch(r"[\w.-]+(/[\w.-]+)?", args.target):
         p.error("target must be owner/repo or a user or organization name")
+    if args.sarif and args.target and "/" not in args.target:
+        p.error("--sarif needs one repository or folder")
     if args.path and not Path(args.path).is_dir():
         p.error(f"no such folder: {args.path}")
     try:
@@ -511,12 +543,9 @@ def main():
             print(render_overview(reports) + "\n")
         print(("\n\n" + "=" * 70 + "\n\n").join(render_text(r, shown, args.all) for r in reports))
     if args.html:
-        try:
-            with open(args.html, "w", encoding="utf-8") as f:
-                f.write(render_html(reports))
-        except OSError as e:
-            sys.exit(f"Cannot write {args.html}: {e}")
-        print(f"\nReport written to {args.html}", file=sys.stderr)
+        write(args.html, render_html(reports))
+    if args.sarif:
+        write(args.sarif, json.dumps(render_sarif(reports[0]), indent=2))
     if args.fail_on and any(failed(r, s) for r in reports for s in SEVERITIES[:SEVERITIES.index(args.fail_on) + 1]):
         sys.exit(1)
 

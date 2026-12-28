@@ -218,3 +218,56 @@ def names(repo):
     return [Finding(n.name, p, n.lineno) for p, n in nodes(repo, (*FUNCTIONS, ast.ClassDef), False)
             if not (re.fullmatch(r"_*[A-Z][A-Za-z0-9]*", n.name) if isinstance(n, ast.ClassDef)
                     else re.fullmatch(r"_*[a-z0-9_]*|(visit|do|test|depart)_\w+|setUp\w*|tearDown\w*", n.name))]
+
+
+@python_rule("py-random", "error", "Secrets are not made with a simple random function", "Use the secrets module.", ast.Assign, tests=False)
+def weak_random(node):
+    secret = any(re.search(r"(?i)token|passw|secret|salt|nonce|otp|api_?key", dotted(t)) for t in node.targets)
+    calls = [dotted(n.func) for n in ast.walk(node.value) if isinstance(n, ast.Call)] if secret else []
+    return next((c for c in calls if re.fullmatch(r"random\.(random|randint|choices?|randrange|sample|getrandbits)", c)), None)
+
+
+@python_rule("py-extract", "warning", "Archives are unpacked safely", "Add filter=\"data\", an archive can otherwise write outside the folder.", ast.Call, tests=False)
+def unsafe_extract(call):
+    tar = isinstance(call.func, ast.Attribute) and call.func.attr == "extractall" and re.search(r"(?i)tar", dotted(call.func.value))
+    return dotted(call.func) if tar and not any(k.arg == "filter" for k in call.keywords) else None
+
+
+@python_rule("py-assert", "info", "Checks cannot be switched off", "Use if and raise, python -O leaves out every assert.", ast.Assert, tests=False)
+def uses_assert(node):
+    return ""
+
+
+@rule("py-unreachable", GROUP, "warning", "All code can run", "Delete it, or correct the line before it.")
+def unreachable(repo):
+    if not repo.texts("py"):
+        return None
+    ends = (ast.Return, ast.Raise, ast.Break, ast.Continue)
+    return [Finding("", p, after.lineno) for p, node in nodes(repo, ast.AST) for name in ("body", "orelse", "finalbody")
+            if isinstance(getattr(node, name, None), list) for before, after in zip(getattr(node, name), getattr(node, name)[1:]) if isinstance(before, ends)]
+
+
+@rule("py-unused-functions", GROUP, "info", "Every function is used", "Delete it, or test it if others use it.")
+def unused_functions(repo):
+    paths = repo.texts("py")
+    if not paths or any(p in repo.lower for p in ("setup.py", "setup.cfg")):  # a library is used by others
+        return None
+    words = {}
+    for path in paths + repo.texts("toml", "html", "yml", "yaml", "cfg", "ini", "sh"):
+        for word in re.findall(r"\w+", repo.text(path)):
+            words[word] = words.get(word, 0) + 1
+    return [Finding(n.name, p, n.lineno) for p, n in nodes(repo, FUNCTIONS, False)
+            if words[n.name] == 1 and not n.decorator_list and not n.name.startswith("__") and not re.match(r"(visit|do|test|depart|handle|on)_", n.name)]
+
+
+@python_rule("py-loop-closure", "warning", "Functions in a loop keep their own value", "Write lambda x=x: ..., otherwise all of them see the last value.",
+             (ast.For, ast.AsyncFor), tests=False)
+def loop_closure(loop):
+    names = {n.id for n in ast.walk(loop.target) if isinstance(n, ast.Name)}
+    for call in (n for body in loop.body for n in ast.walk(body) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)):
+        for value in call.args:
+            if call.func.attr in ("append", "connect", "bind", "add_callback") and isinstance(value, ast.Lambda):
+                used = {n.id for n in ast.walk(value.body) if isinstance(n, ast.Name)} - {a.arg for a in value.args.args}
+                if used & names:
+                    return ", ".join(sorted(used & names))
+    return None

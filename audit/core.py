@@ -13,6 +13,7 @@ LIMITS = {
     "function_lines": 80,
     "function_arguments": 7,
     "complexity": 15,
+    "nesting": 5,
     "file_megabytes": 5,
     "commit_subject": 72,
     "stale_days": 365,
@@ -20,6 +21,11 @@ LIMITS = {
     "open_issue_days": 180,
 }
 CONFIG = ".repo-audit.json"
+
+# Rules that only make sense when several people work on a repository. --solo leaves them out.
+TEAM = {"code-of-conduct", "codeowners", "issue-template", "pull-request-template", "contributing", "signed-commits"}
+# A repository named .github only holds the profile page and files for the other repositories.
+NOT_FOR_PROFILES = {"readme-content", "license", "gitignore", "gitattributes", "editorconfig", "ci", "changelog", "release", "codeowners"}
 
 # Code of others and generated files: listed, but not judged for style.
 FOREIGN = re.compile(
@@ -97,6 +103,10 @@ class Repo:
         self.exclude = tuple(config.get("exclude", ()))
         self.limits = {**LIMITS, **config.get("limits", {})}
         self._cache = {}
+
+    @property
+    def is_profile(self):
+        return self.name.rsplit("/", 1)[-1] == ".github"
 
     def own_config(self):
         file = self.files.get(CONFIG)

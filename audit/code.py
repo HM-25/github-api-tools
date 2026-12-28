@@ -61,14 +61,14 @@ def debug_code(repo):
             *repo.grep(r"\b(pdb\.set_trace|breakpoint)\s*\(|^\s*import i?pdb\b", py)]
 
 
-def pattern_rule(rule_id, severity, title, fix, extensions, pattern, strings=False, unless=None, tests=False):
+def pattern_rule(rule_id, severity, title, fix, extensions, pattern, strings=False, unless=None, tests=False, group=GROUP):
     """A rule that looks for one pattern in the files of a language."""
     compiled = re.compile(pattern)
 
     def check(repo):
         paths = repo.texts(*extensions, tests=tests)
         return list(repo.grep(compiled, paths, strings=strings, unless=unless)) if paths else None
-    rule(rule_id, GROUP, severity, title, fix)(check)
+    rule(rule_id, group, severity, title, fix)(check)
 
 
 # PHP

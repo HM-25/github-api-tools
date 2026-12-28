@@ -24,6 +24,8 @@ def age(iso):
 
 @rule("readme", COMMUNITY, "error", "README", "Add a README.md that says what the project is and how to use it.")
 def readme(repo):
+    if repo.is_profile and "profile/readme.md" in repo.lower:
+        return []
     return missing(repo, "readme")
 
 
@@ -73,6 +75,37 @@ def doc_links(repo):
                 if full not in repo.files and full not in folders:
                     found.append(Finding(f"no such file: {target}", path, number))
     return found
+
+
+def anchors(text):
+    """The addresses GitHub gives to the headings of a page."""
+    found, fenced = set(), False
+    for line in text.split("\n"):
+        if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
+            fenced = not fenced
+        heading = None if fenced else re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*$", line)
+        if heading:
+            title = re.sub(r"!?\[([^\]]*)\]\([^)]*\)|<[^>]+>", r"\1", heading.group(1))
+            slug, count = re.sub(r"[^\w\- ]", "", title.lower()).strip().replace(" ", "-"), 1
+            while (slug if count == 1 else f"{slug}-{count - 1}") in found:
+                count += 1
+            found.add(slug if count == 1 else f"{slug}-{count - 1}")
+    return found | {a.lower() for a in re.findall(r"(?:id|name)=[\"']([^\"']+)", text)}
+
+
+@rule("doc-anchors", COMMUNITY, "info", "Links to headings work", "Correct the part after #, it is the heading in small letters with - for spaces.")
+def doc_anchors(repo):
+    docs = {p: anchors(repo.text(p)) for p in repo.texts("md")}
+    found = []
+    for path in docs:
+        for number, line in enumerate(repo.text(path).split("\n"), 1):
+            for _, _, target in LINK.findall(re.sub(r"\x60[^\x60]*\x60", "", line)):
+                page, _, anchor = target.partition("#")
+                full = normpath(join(dirname(path), unquote(page))) if page else path
+                if anchor and ":" not in page and full in docs and unquote(anchor).lower() not in docs[full] \
+                        and not re.match(r"L\d|user-content-|:~:|issuecomment", anchor):
+                    found.append(Finding(f"no heading #{anchor}", path, number))
+    return found if docs else None
 
 
 @rule("image-alt", COMMUNITY, "info", "Images have a text description",
@@ -155,7 +188,7 @@ def topics(repo):
       "Settings > Rules or Branches: require a pull request and passing checks before merging.")
 def branch_protection(repo):
     branch = repo.fact("branch")
-    return None if branch is None else [] if branch.get("protected") else [Finding(f"{branch['name']} is not protected")]
+    return None if branch is None else [] if branch.get("protected") or repo.fact("rulesets") else [Finding(f"{branch['name']} is not protected")]
 
 
 @rule("security-features", SETTINGS, "warning", "GitHub security features are on",

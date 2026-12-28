@@ -121,3 +121,20 @@ def loose_versions(repo):
             found += [Finding("", path, n) for n, line in enumerate(repo.text(path).split("\n"), 1)
                       if re.search(r'^\s*"(?!version"|php"|ext-|type")[\w@./-]+"\s*:\s*"(\*|latest|x|dev-(master|main))"', line)]
     return found if seen else None
+
+
+@rule("install-scripts", GROUP, "info", "npm runs no code during installation", "Move it to a normal script. Attackers use these hooks, many people block them.")
+def install_scripts(repo):
+    path = repo.lower.get("package.json")
+    text = repo.text(path) if path else None
+    if text is None:
+        return None
+    return [Finding(m.group(1), path, n) for n, line in enumerate(text.split("\n"), 1)
+            if (m := re.search(r'^\s*"(preinstall|install|postinstall)"\s*:', line))]
+
+
+@rule("unsafe-sources", GROUP, "warning", "Packages come from a safe place", "Use https and a fixed commit or version, or the official package.")
+def unsafe_sources(repo):
+    paths = [p for p in repo.texts("txt", "json", "toml", "cfg") if re.search(r"(^|/)(requirements[\w.-]*\.txt|package\.json|composer\.json|pyproject\.toml|setup\.cfg)$", p, re.I)]
+    pattern = r"git\+http://|git://|--(extra-)?index-url\s+http://|--trusted-host|\"secure-http\"\s*:\s*false|git\+(https|ssh)://[^\s\"'@]+(\.git)?[\"'\s]*$"
+    return [Finding("", p, n) for p in paths for n, line in enumerate(repo.text(p).split("\n"), 1) if re.search(pattern, line)] if paths else None

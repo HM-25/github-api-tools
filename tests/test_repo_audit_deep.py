@@ -95,6 +95,20 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(check("flow-output", php("function f() { $x = $_GET['x'];", "}", "function g($x) {", "echo $x;", "}")), "passed")
 
 
+    def test_harmless_uses_of_input(self):
+        self.assertEqual(check("php-output", php("echo $_SESSION['progress'][$_GET['key']];")), "passed")
+        self.assertEqual(check("php-sql", php("$q = ['WHERE' => ['id' => $_POST['id']]];")), "passed")
+        self.assertEqual(check("flow-redirect", php("$id = $_GET['id'];", "header('Location: /page.php?id=' . $id);")), "passed")
+
+
+class SpeedTest(unittest.TestCase):
+    def test_strange_files_do_not_stop_the_audit(self):
+        # Each of these once took hours, or crashed Python's own parser.
+        files = {"a.php": "<?php\n" + ("    " * 200 + "* text\n") * 5, "b.php": "<?php\n" + "wp_" * 3000, "c.py": "(" * 5000}
+        report = repo_audit.run_rules(make(files))
+        self.assertEqual([r["id"] for r in report["results"] if r["status"] == "crashed"], [])
+
+
 class ProtectionTest(unittest.TestCase):
     def test_found(self):
         cases = {

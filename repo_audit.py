@@ -30,8 +30,8 @@ from urllib.parse import quote
 import audit  # noqa: F401, registers the rules
 from audit.core import CONFIG, LIMITS, RULES, SEVERITIES, WEIGHTS, File, Repo
 from audit.dependencies import packages
-from repo_health import api_try, list_repos
-from repo_stats import API, api_get, explain
+from repo_health import list_repos
+from repo_stats import API, explain, fetch
 
 READ_LIMIT = 1_000_000  # larger files are listed, but not read
 SHOWN = 5
@@ -45,6 +45,17 @@ class KeepTokenHome(urllib.request.HTTPRedirectHandler):
         if request:
             request.remove_header("Authorization")
         return request
+
+
+def ask(path, token):
+    """Like api_get, but None for what is missing or not allowed, so the audit goes on without it."""
+    try:
+        return fetch(path, token)
+    except urllib.error.HTTPError as e:
+        limited = e.headers.get("X-RateLimit-Remaining") == "0" or e.headers.get("Retry-After")
+        if e.code in (403, 404, 409, 410) and not limited:
+            return None
+        sys.exit(explain(path, e, token))
 
 
 def download(repo, ref, token):
@@ -81,7 +92,7 @@ def find_advisories(repo, token):
         wanted = [f"{package}@{version}" for package, version in versions]
         for start in range(0, len(wanted), 50):
             query = quote(",".join(wanted[start:start + 50]), safe="@,")
-            for item in api_try(f"/advisories?ecosystem={ecosystem}&per_page=100&affects={query}", token) or []:
+            for item in ask(f"/advisories?ecosystem={ecosystem}&per_page=100&affects={query}", token) or []:
                 for hit in item.get("vulnerabilities") or []:
                     package = hit["package"]["name"].lower()
                     if hit["package"]["ecosystem"] != ecosystem or (item["ghsa_id"], package) in seen or package not in names:
@@ -99,10 +110,10 @@ def shared_files(owner, token, cache):
     """Names of the community files the account shares through its public .github repository."""
     if owner not in cache:
         cache[owner] = set()
-        info = api_try(f"/repos/{owner}/.github", token)
+        info = ask(f"/repos/{owner}/.github", token)
         if info and not info.get("private"):
             for folder in ("", "/.github", "/docs"):
-                listing = api_try(f"/repos/{owner}/.github/contents{folder}", token)
+                listing = ask(f"/repos/{owner}/.github/contents{folder}", token)
                 cache[owner] |= {i["name"].lower().split(".")[0] for i in listing or [] if isinstance(i, dict)}
     return cache[owner]
 
@@ -111,20 +122,20 @@ def collect(info, token, config=None, cache=None):
     """Fetch everything the rules need: about 10 API calls per repository."""
     name, ref = info["full_name"], info["default_branch"]
     base, owner = f"/repos/{name}", name.split("/")[0]
-    branch = api_try(f"{base}/branches/{quote(ref, safe='')}", token)
+    branch = ask(f"{base}/branches/{quote(ref, safe='')}", token)
     facts = {"info": info, "branch": branch}
     files = {}
     if branch:  # an empty repository has none
         files = download(name, ref, token)
-        tree = api_try(f"{base}/git/trees/{branch['commit']['sha']}?recursive=1", token) or {}
+        tree = ask(f"{base}/git/trees/{branch['commit']['sha']}?recursive=1", token) or {}
         for item in tree.get("tree", []):  # .gitattributes can leave files out of the archive
             if item["type"] == "blob" and item["path"] not in files:
                 files[item["path"]] = File(item["path"], item.get("size", 0))
-        facts["commits"] = api_try(f"{base}/commits?per_page=100", token)
-    facts["runs"] = (api_try(f"{base}/actions/runs?per_page=50&branch={quote(ref, safe='')}", token) or {}).get("workflow_runs")
-    facts["releases"] = api_try(f"{base}/releases?per_page=30", token)
-    facts["pulls"] = api_try(f"{base}/pulls?state=open&per_page=100", token)
-    facts["issues"] = api_try(f"{base}/issues?state=open&per_page=100&sort=updated&direction=asc", token)
+        facts["commits"] = ask(f"{base}/commits?per_page=100", token)
+    facts["runs"] = (ask(f"{base}/actions/runs?per_page=50&branch={quote(ref, safe='')}", token) or {}).get("workflow_runs")
+    facts["releases"] = ask(f"{base}/releases?per_page=30", token)
+    facts["pulls"] = ask(f"{base}/pulls?state=open&per_page=100", token)
+    facts["issues"] = ask(f"{base}/issues?state=open&per_page=100&sort=updated&direction=asc", token)
     facts["shared"] = shared_files(owner, token, {} if cache is None else cache) if not name.endswith("/.github") else set()
     repo = Repo(name, files.values(), facts, config)
     repo.facts["advisories"] = find_advisories(repo, token)

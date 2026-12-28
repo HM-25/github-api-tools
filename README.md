@@ -9,6 +9,7 @@ Small command-line tools that check, summarise and watch GitHub repositories. Th
 | [`repo_stats.py`](#repo_statspy) | Summarises one repository: basics, languages, commit activity, contributors, releases |
 | [`user_stats.py`](#user_statspy) | Summarises a user's public repositories: originals vs forks, stars, languages, activity |
 | [`repo_health.py`](#repo_healthpy) | Checks one repository, or every repository of a user or organization, for README, licence, security policy, CI and more |
+| [`repo_audit.py`](#repo_auditpy) | Full audit of a repository: GitHub rules, workflow security, secrets, files, code standards, vulnerable packages. Grade A to F and a report for the browser |
 | [`release_watch.py`](#release_watchpy) | Lists new releases of the repositories you follow since the last check, and marks security fixes |
 | [`release_notes.py`](#release_notespy) | Drafts release notes from the pull requests and commits between two versions |
 | [`profile_readme.py`](#profile_readmepy) | Keeps a section of a profile README up to date with recent repositories |
@@ -153,6 +154,67 @@ Most often missing: SECURITY.md (1), CONTRIBUTING (1), CI workflows (1), Recent 
 - `GET /repos/{owner}/{repo}/releases/latest`
 
 It needs 2 to 4 requests per repository, plus up to 4 per account for shared files, so a token is recommended for organizations with more than about 15 repositories.
+
+## repo_audit.py
+
+`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 120 rules in eight areas:
+
+| Area | Examples |
+|---|---|
+| GitHub community | README content, licence, security policy, templates, broken links in the documentation |
+| Repository and history | branch protection, failing workflows, releases, commit messages, forgotten pull requests |
+| GitHub Actions | script injection, `pull_request_target`, permissions, unpinned actions, printed secrets |
+| Secrets and dangerous files | keys and tokens, passwords in the code, `.env` files, database dumps, hidden Unicode |
+| Files | large and temporary files, merge conflicts, invalid JSON, names that fail on Windows, encoding, line endings |
+| Code standards | PHP, JavaScript, TypeScript, shell, Docker, HTML: injection, `eval`, debug code, long files and lines, tests, linter |
+| Python | shell and SQL injection, unsafe loading, swallowed errors, complexity, unused imports, naming |
+| Dependencies | known vulnerabilities from GitHub's advisory database, missing lock files, open versions |
+
+```bash
+python repo_audit.py owner/repo
+python repo_audit.py owner/repo --html report.html   # also write a report to open in a browser
+python repo_audit.py some-user                       # every repository, lowest score first
+python repo_audit.py --path ../my-project            # a folder on this computer, without GitHub
+python repo_audit.py --list-rules
+```
+
+`--all` shows every finding, `--fail-on error` makes it usable in a workflow, and `--markdown` and `--json` work as in the other tools.
+
+Example:
+
+```
+HM-25/github-api-tools: A (93 of 100)
+0 errors, 2 warnings, 13 info, 72 passed
+
+WARNINGS
+  Default branch is protected  [branch-protection]
+      main is not protected
+      Fix: Settings > Rules or Branches: require a pull request and passing checks before merging.
+```
+
+**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C.
+
+**Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:
+
+```json
+{
+  "disable": ["code-of-conduct"],
+  "exclude": ["legacy/*"],
+  "limits": {"line_length": 160}
+}
+```
+
+To accept a single line, write `repo-audit: ignore[rule-id]` in a comment on it.
+
+**What it cannot do:** it never runs the code, and most rules look for patterns. A finding is a reason to look, not proof, and an A does not mean that the code is free of bugs. Python is read as syntax, the other languages as text. Secrets are searched in the current files, not in the history. A found secret is never printed, only its place. Files over 1 MB are listed but not read.
+
+It needs about 10 requests per repository, so without a token about 5 repositories per hour. Branch protection and security features are only complete with a token of an administrator.
+
+### API endpoints used
+
+- `GET /repos/{owner}/{repo}` and its `branches`, `tarball`, `git/trees`, `commits`, `actions/runs`, `releases`, `pulls`, `issues`
+- `GET /repos/{owner}/.github` and its contents, once per account
+- `GET /advisories`, for projects with a lock file or fixed versions
 
 ## release_watch.py
 

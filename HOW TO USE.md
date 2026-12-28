@@ -30,11 +30,11 @@ If it is missing: `winget install Git.Git`, then open PowerShell again.
 
 ```powershell
 cd $HOME
-Invoke-WebRequest https://github.com/HM-25/github-repo-audit/archive/refs/heads/main.zip -OutFile audit.zip
+Invoke-WebRequest https://github.com/HM-25/glpi-plugin-audit/archive/refs/heads/main.zip -OutFile audit.zip
 Expand-Archive audit.zip -DestinationPath . -Force
 ```
 
-It is now in the folder `github-repo-audit-main`. Run these three lines again to get a newer version.
+It is now in the folder `glpi-plugin-audit-main`. Run these three lines again to get a newer version.
 
 **5. Make a token.** Needed for private repositories, and for more than about 5 repositories per hour.
 
@@ -49,7 +49,7 @@ It is now in the folder `github-repo-audit-main`. Run these three lines again to
 **1. Go to the folder:**
 
 ```powershell
-cd $HOME\github-repo-audit-main
+cd $HOME\glpi-plugin-audit-main
 ```
 
 **2. Set the token** (skip this for public repositories). It is forgotten when you close PowerShell:

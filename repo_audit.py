@@ -69,7 +69,7 @@ def ask(path, token):
 def download(repo, ref, token):
     """Read the files of a repository from its archive, without writing them to disk."""
     path = f"/repos/{repo}/tarball/{quote(ref, safe='')}"
-    request = urllib.request.Request(API + path, headers={"User-Agent": "github-repo-audit"})
+    request = urllib.request.Request(API + path, headers={"User-Agent": "glpi-plugin-audit"})
     if token:
         request.add_header("Authorization", f"Bearer {token}")
     files = {}
@@ -436,7 +436,7 @@ def render_sarif(report):
             place = {"artifactLocation": {"uri": quote(f["path"])}, "region": {"startLine": f["line"] or 1}}
             text = f"{r['problem']}: {f['text']}" if f["text"] else r["problem"]
             results.append({"ruleId": r["id"], "level": level, "message": {"text": f"{text}\n{r['fix']}"}, "locations": [{"physicalLocation": place}]})
-    driver = {"name": "repo_audit", "informationUri": "https://github.com/HM-25/github-repo-audit", "rules": rules}
+    driver = {"name": "repo_audit", "informationUri": "https://github.com/HM-25/glpi-plugin-audit", "rules": rules}
     return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{"tool": {"driver": driver}, "results": results}]}
 
 

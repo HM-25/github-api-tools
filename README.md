@@ -1,6 +1,6 @@
-# github-repo-audit
+# glpi-plugin-audit
 
-[![tests](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/github-repo-audit/actions/workflows/tests.yml)
+[![tests](https://github.com/HM-25/glpi-plugin-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/HM-25/glpi-plugin-audit/actions/workflows/tests.yml)
 
 **Is your GLPI plugin ready for GLPI 11 and 12?** This tool reads the plugin, lists every line that uses something GLPI has removed, and says what to use instead. It also checks security, code quality, Git history and the GitHub repository itself.
 
@@ -23,8 +23,8 @@ ERRORS: fix these first
 Or install it as a command that works in every folder, with [pipx](https://pipx.pypa.io):
 
 ```bash
-pipx install https://github.com/HM-25/github-repo-audit/archive/refs/heads/main.zip
-repo-audit --path .
+pipx install https://github.com/HM-25/glpi-plugin-audit/archive/refs/heads/main.zip
+glpi-plugin-audit --path .
 ```
 
 - **382 removed and 57 deprecated** functions, classes and constants, taken from [GLPI's own changelog](https://github.com/glpi-project/glpi/blob/12.0/bugfixes/CHANGELOG.md), plus hooks, files, Twig filters and libraries
@@ -281,7 +281,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: HM-25/github-repo-audit@main
+      - uses: HM-25/glpi-plugin-audit@1.2.0
         with:
           security-tab: true
           fail-on: error
@@ -377,7 +377,7 @@ python release_notes.py owner/repo --markdown > NOTES.md   # ready to paste into
 Example:
 
 ```
-HM-25/github-repo-audit | b31d1a7 to main
+HM-25/glpi-plugin-audit | b31d1a7 to main
 Commits 4 | Merged pull requests 1
 
 Added

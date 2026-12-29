@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "github-repo-audit"
+name = "glpi-plugin-audit"
 version = "1.2.0"
 description = "Checks if a GLPI plugin is ready for GLPI 11 and 12, and audits its security, code and repository"
 readme = "README.md"
@@ -14,10 +14,10 @@ authors = [{ name = "Mirza Hadžiabdić" }]
 keywords = ["glpi", "glpi-plugin", "audit", "security"]
 
 [project.urls]
-Repository = "https://github.com/HM-25/github-repo-audit"
+Repository = "https://github.com/HM-25/glpi-plugin-audit"
 
 [project.scripts]
-repo-audit = "repo_audit:main"
+glpi-plugin-audit = "repo_audit:main"
 
 [tool.setuptools]
 packages = ["audit"]

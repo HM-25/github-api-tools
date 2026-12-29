@@ -44,10 +44,20 @@ class ReportTest(unittest.TestCase):
     def test_space_after_the_overview(self):
         report = repo_audit.run_rules(Repo("octo/app", []))
         page = repo_audit.render_html([report, report])
-        self.assertRegex(page, r"table\+section\.repo\{margin-top:\d\dpx\}")
+        self.assertRegex(page, r"table\+section\.repo,section\.repo\+section\.repo\{margin-top:\d\dpx;padding-top:\d\dpx;border-top:")
         self.assertIn('</table>\n<section class="repo"', page)
         self.assertNotIn("<b></b>", page)
         self.assertNotIn("<p></p>", page)
+
+    def test_descriptions(self):
+        self.assertEqual(set(repo_audit.GROUPS), {r.group for r in RULES})
+        report = repo_audit.run_rules(Repo("octo/app", []))
+        page = repo_audit.render_html([report, report])
+        for text in (*repo_audit.COLUMNS.values(), *repo_audit.GROUPS.values()):
+            self.assertIn(repo_audit.html.escape(text), page)
+        self.assertIn("n/a: nothing to check here.", page)
+        self.assertRegex(page, r"\d+ of \d+ rules passed\.")
+        self.assertNotIn("<script", page)
 
 
 if __name__ == "__main__":

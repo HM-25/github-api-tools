@@ -82,7 +82,7 @@ def history_size(repo):
             if name not in repo.files and not FOREIGN.search(name)]
 
 
-@rule("history-messages", GROUP, "info", "Commit messages name no secrets", "Change the password, a message cannot be edited without a new history.")
+@rule("history-messages", GROUP, "warning", "Commit messages name no secrets", "Change the password, a message cannot be edited without a new history.")
 def history_messages(repo):
     commits = repo.fact("commits")
     if not commits:

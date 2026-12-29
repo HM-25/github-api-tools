@@ -8,21 +8,25 @@ from fnmatch import fnmatch
 SEVERITIES = ("error", "warning", "info")
 WEIGHTS = {"error": 10, "warning": 3, "info": 1}
 LIMITS = {
-    "file_lines": 800,
+    "file_lines": 600,
     "line_length": 120,
-    "function_lines": 80,
-    "function_arguments": 7,
-    "complexity": 15,
-    "nesting": 5,
+    "function_lines": 60,
+    "function_arguments": 6,
+    "complexity": 12,
+    "nesting": 4,
+    "condition_parts": 5,
+    "comment_percent": 25,
     "file_megabytes": 5,
     "commit_subject": 72,
-    "stale_days": 365,
-    "open_pull_days": 30,
-    "open_issue_days": 180,
+    "stale_days": 180,
+    "open_pull_days": 14,
+    "open_issue_days": 90,
 }
 CONFIG = ".repo-audit.json"
 
 # Rules that only make sense when several people work on a repository. --solo leaves them out.
+# More kinds of warnings than this, and the grade is B or C at best.
+WARNINGS = {"A": 10, "B": 20}
 TEAM = {"code-of-conduct", "codeowners", "issue-template", "pull-request-template", "contributing", "signed-commits"}
 # Rules about security. They get a grade of their own, and --security shows nothing else.
 SECURITY = set("""
@@ -46,7 +50,7 @@ NOT_FOR_PROFILES = {"readme-content", "license", "gitignore", "gitattributes", "
 # Code of others and generated files: listed, but not judged for style.
 FOREIGN = re.compile(
     r"(^|/)(node_modules|vendor|third_party|bower_components|dist|build|\.venv|venv|site-packages|__pycache__)/"
-    r"|[-.]min\.(js|css)$|\.map$|\.lock$|(^|/)(package-lock|npm-shrinkwrap)\.json$|(^|/)(pnpm-lock\.yaml|go\.sum)$", re.I)
+    r"|(^|/)public/(lib|vendor)/|[-.]min\.(js|css)$|\.map$|\.lock$|(^|/)(package-lock|npm-shrinkwrap)\.json$|(^|/)(pnpm-lock\.yaml|go\.sum)$", re.I)
 TESTS = re.compile(r"(^|/)(tests?|__tests__|spec|testdata|fixtures|examples?)/|(^|/)test_[^/]+$|[._-](test|spec)\.\w+$|Test\.php$", re.I)
 CODE = {"py", "php", "js", "mjs", "cjs", "jsx", "ts", "tsx", "vue", "java", "kt", "cs", "go", "rs", "rb", "c", "h", "cpp",
         "hpp", "swift", "scala", "sh", "bash", "ps1", "psm1", "sql", "css", "scss", "less"}

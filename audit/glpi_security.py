@@ -281,7 +281,7 @@ def config_read(repo):
     return list(repo.grep(r"Session::(check|have)Right\(\s*[\"']config[\"']\s*,\s*(READ|\"r\"|'r')\s*\)", repo.texts("php", tests=False), strings=True))
 
 
-@rule("glpi-empty-id", GROUP, "info", "A check does not run with an empty id",
+@rule("glpi-empty-id", GROUP, "warning", "A check does not run with an empty id",
       "Refuse a missing id first. With 0, GLPI only checks if the user may create items, not this item.")
 def empty_id(repo):
     if not glpi(repo):
@@ -431,7 +431,7 @@ def secrets_in_errors(repo):
     return found
 
 
-@rule("glpi-form-token", GROUP, "info", "Forms send the token (GLPI 11)", "Add the hidden field _glpi_csrf_token with csrf_token(), GLPI 11 refuses the form without it. GLPI 12 does not need it.")
+@rule("glpi-form-token", GROUP, "warning", "Forms send the token (GLPI 11)", "Add the hidden field _glpi_csrf_token with csrf_token(), GLPI 11 refuses the form without it. GLPI 12 does not need it.")
 def form_token(repo):
     version = oldest(repo) if glpi(repo) else None
     if not version or version >= (11, 0, 90):  # 11.0.99 is how plugins write "12 and its betas"
@@ -443,7 +443,7 @@ def form_token(repo):
             for f in repo.grep(r"(?i)<form\b[^>]*method\s*=\s*[\"']post", [p], strings=True)]
 
 
-@rule("glpi-uninstall", GROUP, "info", "Uninstalling removes the rights of the plugin",
+@rule("glpi-uninstall", GROUP, "warning", "Uninstalling removes the rights of the plugin",
       "Delete them in plugin_<name>_uninstall(): ProfileRight::deleteProfileRights([...]).")
 def uninstall(repo):
     if not glpi(repo):

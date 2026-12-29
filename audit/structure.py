@@ -79,7 +79,7 @@ def complex_functions(repo):
             if f.complexity > limit] if functions(repo) else None
 
 
-@rule("long-functions", GROUP, "info", "Functions are not too long", "Split the function by step.")
+@rule("long-functions", GROUP, "warning", "Functions are not too long", "Split the function by step.")
 def long_functions(repo):
     limit = repo.limits["function_lines"]
     return [Finding(f"{f.name}: {f.lines} lines", f.path, f.line) for f in functions(repo)
@@ -93,7 +93,7 @@ def many_arguments(repo):
             if f.arguments > limit] if functions(repo) else None
 
 
-@rule("deep-nesting", GROUP, "info", "Code is not nested too deeply", "Return early, or move the inner part to its own function.")
+@rule("deep-nesting", GROUP, "warning", "Code is not nested too deeply", "Return early, or move the inner part to its own function.")
 def deep_nesting(repo):
     found = [f for f in functions(repo) if extension(f.path) in ("php", "java", "cs", "go")]
     return [Finding(f"{f.name}: {f.depth} levels", f.path, f.line) for f in found if f.depth > repo.limits["nesting"]] if found else None
@@ -121,7 +121,7 @@ def copied_code(repo):
     return found
 
 
-@rule("dead-comments", GROUP, "info", "No code in comments", "Delete it. Git still has it if you need it back.")
+@rule("dead-comments", GROUP, "warning", "No code in comments", "Delete it. Git still has it if you need it back.")
 def dead_comments(repo):
     paths = [p for p in repo.code(tests=False) if extension(p) in CODE - {"css", "scss", "less", "go"}]  # Go shows examples in comments
     code = re.compile(r"^\s*(//|#)\s*(.*[;{}]|(if|for|while|return|def|import|echo)\b.*[:;(].*|[A-Za-z_$][\w$.>\[\]'\"-]*\s*=\s*[^=].*|[\w$.>:-]+\(.*\))\s*$")

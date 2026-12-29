@@ -39,7 +39,7 @@ def secrets(repo):
     return found
 
 
-@rule("passwords", GROUP, "warning", "No passwords written in the code",
+@rule("passwords", GROUP, "error", "No passwords written in the code",
       "Read it from the environment or from a file that is not in Git, and change the password.")
 def passwords(repo):
     found = []
@@ -88,14 +88,14 @@ def remote_scripts(repo):
                           r"|(downloadstring|iwr|invoke-webrequest)\b.*\|\s*(iex|invoke-expression)\b", paths, strings=True)) if paths else None
 
 
-@rule("plain-http", GROUP, "info", "Links use https", "Change http:// to https:// where the site supports it.")
+@rule("plain-http", GROUP, "warning", "Links use https", "Change http:// to https:// where the site supports it.")
 def plain_http(repo):
     paths = [p for p in repo.texts(tests=False) if extension(p) in CODE | {"md", "html", "yml", "yaml", "json", "twig"}]
     return list(repo.grep(r"\bhttp://(?!localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|\[|[\w.-]*example\b|[\w.-]*\.(?:test|local|localhost)\b"
                           r"|www\.w3\.org|schemas?\.|xmlns|json-schema\.org|purl\.org|[^\w])", paths, strings=True, unless=r"(?i)xmlns|namespace"))
 
 
-@rule("private-addresses", GROUP, "info", "No internal network addresses in a public repository",
+@rule("private-addresses", GROUP, "warning", "No internal network addresses in a public repository",
       "Replace them with an example like 192.0.2.10, they describe a real network.")
 def private_addresses(repo):
     info = repo.fact("info")

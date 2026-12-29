@@ -43,7 +43,7 @@ def line_length(repo):
             if len(line) > limit and "://" not in line] if paths else None
 
 
-@rule("todo", GROUP, "info", "No open TODO notes", "Do it now, or open an issue for it.")
+@rule("todo", GROUP, "warning", "No open TODO notes", "Do it now, or open an issue for it.")
 def todo(repo):
     paths = repo.code()
     return [Finding(m.group(1), p, n) for p in paths for n, line in enumerate(repo.text(p).split("\n"), 1)
@@ -96,7 +96,7 @@ pattern_rule("php-extract", "warning", "PHP: input does not create variables", "
 pattern_rule("php-removed", "error", "PHP: no removed functions", "They are gone since PHP 7 or 8, use mysqli or PDO, preg_ and foreach.",
              ["php"], r"(?<![\w>:$.])(mysql_(query|connect|fetch_\w+|real_escape_string|num_rows)|ereg|eregi|each|get_magic_quotes_gpc)\s*\(",
              unless=r"function\s+\w+\s*\(")
-pattern_rule("php-silence", "info", "PHP: errors are not silenced with @", "Check for the error instead of hiding it.",
+pattern_rule("php-silence", "warning", "PHP: errors are not silenced with @", "Check for the error instead of hiding it.",
              ["php"], r"(?<![\w@])@\$?[a-zA-Z_]\w*\s*(\(|->|::)")
 pattern_rule("php-short-tags", "warning", "PHP: full opening tags", "Write <?php, short tags are switched off on many servers.",
              ["php"], r"<\?(?!php\b|=|xml)", tests=True)
@@ -115,11 +115,11 @@ pattern_rule("js-eval", "error", "JavaScript: no eval", "Use JSON.parse() for da
 pattern_rule("js-html", "warning", "JavaScript: no HTML from strings", "Use textContent, or clean the HTML first (DOMPurify).",
              SCRIPTS, r"\.(inner|outer)HTML\s*\+?=(?!=)|\bdocument\.write(ln)?\s*\(|\.insertAdjacentHTML\s*\(|dangerouslySetInnerHTML",
              strings=True, unless=r"=\s*([\"'])\1\s*;?\s*$|DOMPurify|sanitize")
-pattern_rule("js-console", "info", "JavaScript: no console.log", "Remove it, or use a logger.", SCRIPTS, r"\bconsole\.log\s*\(")
+pattern_rule("js-console", "warning", "JavaScript: no console.log", "Remove it, or use a logger.", SCRIPTS, r"\bconsole\.log\s*\(")
 pattern_rule("js-var", "info", "JavaScript: let and const, not var", "Use const, or let if the value changes.", SCRIPTS, r"^\s*var\s+[\w$]+")
-pattern_rule("js-equality", "info", "JavaScript: === and not ==", "== converts types first. Use === and !==.",
+pattern_rule("js-equality", "warning", "JavaScript: === and not ==", "== converts types first. Use === and !==.",
              SCRIPTS, r"(?<![=!<>])[=!]=(?!=)(?!\s*null\b)")
-pattern_rule("ts-ignore", "info", "TypeScript: checks are not switched off", "Correct the type instead.",
+pattern_rule("ts-ignore", "warning", "TypeScript: checks are not switched off", "Correct the type instead.",
              ["ts", "tsx"], r":\s*any\b|\bas\s+any\b")
 
 # Shell and PowerShell

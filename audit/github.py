@@ -249,7 +249,7 @@ def release_format(repo):
     return found
 
 
-@rule("commit-messages", SETTINGS, "info", "Commit messages are clear",
+@rule("commit-messages", SETTINGS, "warning", "Commit messages are clear",
       "Say what the commit changes, in one line of at most 72 characters.")
 def commit_messages(repo):
     commits = repo.fact("commits")

@@ -192,7 +192,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 
 ## repo_audit.py
 
-`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 191 rules:
+`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 194 rules:
 
 | Area | Examples |
 |---|---|
@@ -207,7 +207,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 | Code structure | complex and long functions, deep nesting, copied code, code in comments, swallowed errors |
 | Input and protection | PHP input followed through variables into SQL, HTML, files, shell and redirects, certificates that are not checked, weak random numbers, debug mode |
 | Git history | keys and credential files that were deleted, but are still in earlier commits (with `--deep`) |
-| GLPI plugin | ready for GLPI 11 and 12, deprecated calls, leftovers, required functions, supported versions, rights check on every page, same version everywhere |
+| GLPI plugin | ready for GLPI 11 and 12, deprecated calls, leftovers, required functions, supported versions, rights check on every page, same version everywhere, classes in `src/`, HTML from Twig templates, every text can be translated |
 | GLPI plugin security | writes without a check, private notes, other entities, links that change data, addresses and classes from the input, plain text passwords |
 | WordPress plugin | nonces, rights checks, prepared database calls, same version everywhere |
 

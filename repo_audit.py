@@ -361,17 +361,18 @@ STYLE = """
 :root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--soft:#59636e;--line:#d1d9e0;--card:#f6f8fa;--error:#cf222e;--warning:#9a6700;--info:#0969da;--ok:#1a7f37}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--soft:#9198a1;--line:#3d444d;--card:#151b23;--error:#f85149;--warning:#d29922;--info:#58a6ff;--ok:#3fb950}}
 body{margin:0 auto;max-width:960px;padding:32px 20px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-h1{margin:0;font-size:26px}h2{margin:36px 0 8px;font-size:19px}p{margin:4px 0}a{color:var(--info)}.soft{color:var(--soft)}
-section.repo+section.repo{margin-top:56px;padding-top:32px;border-top:1px solid var(--line)}
-.top{display:flex;gap:20px;align-items:center}.grade{font-size:52px;font-weight:700;line-height:1;min-width:64px;text-align:center}
-.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:24px}
+h1{margin:0 0 8px;font-size:26px;line-height:1.3}h2{margin:40px 0 12px;font-size:19px}p{margin:6px 0}a{color:var(--info)}.soft{color:var(--soft)}
+table+section.repo{margin-top:56px}section.repo+section.repo{margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
+.top{display:flex;gap:24px;align-items:center}.grade{font-size:52px;font-weight:700;line-height:1;min-width:64px;text-align:center}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px;margin-top:32px}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.groups div>span{display:flex;justify-content:space-between;font-size:14px}
+.groups div>span{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:14px}
 details{border:1px solid var(--line);border-radius:6px;margin:8px 0;background:var(--card)}summary{padding:10px 14px;cursor:pointer}
-summary b{font-weight:600}summary span{color:var(--soft);font-size:14px}details>div{padding:0 14px 12px}
-ul{margin:6px 0;padding-left:20px}li{font:13px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+summary b{font-weight:600}summary span{margin-left:8px;color:var(--soft);font-size:14px}details>div{padding:4px 16px 16px}
+ul{margin:12px 0 0;padding-left:20px}li{font:13px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .error{border-left:4px solid var(--error)}.warning{border-left:4px solid var(--warning)}.info{border-left:4px solid var(--info)}
-table{border-collapse:collapse;width:100%;margin-top:12px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}td:first-child{overflow-wrap:anywhere}
+@media(max-width:640px){td,th{padding:8px 5px;font-size:13px}.top{gap:12px}.grade{font-size:40px;min-width:48px}}
 """
 
 
@@ -387,9 +388,10 @@ def render_html(reports):
             out.append(f'<tr><td><a href="#r{i}">{esc(r["repo"])}</a><td>{r["grade"]}<td>{r["score"]}<td>{grade(r["security"])}{numbers}</tr>')
         out.append("</table>")
     for i, r in enumerate(reports):
+        more = "".join(f"<p>{line}</p>" for line in (glpi_line(r) and f"<b>{esc(glpi_line(r))}</b>", progress(r) and esc(progress(r))) if line)
         name = f'<a href="{esc(r["url"])}">{esc(r["repo"])}</a>' if r["url"] else esc(r["repo"])
         out.append(f'<section class="repo" id="r{i}"><div class="top"><div class="grade">{r["grade"]}</div><div><h1>{name}</h1>'
-                   f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p><p><b>{esc(glpi_line(r) or "")}</b></p><p>{esc(progress(r) or "")}</p></div></div><div class="groups">')
+                   f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p>{more}</div></div><div class="groups">')
         for group, score in r["groups"].items():
             text = "n/a" if score is None else f"{score}%"
             out.append(f'<div><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div></div>')

@@ -34,7 +34,7 @@ from urllib.parse import quote
 
 import audit  # noqa: F401, registers the rules
 from audit import history
-from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SECURITY, SEVERITIES, TEAM, WEIGHTS, File, Repo
+from audit.core import CONFIG, LIMITS, NOT_FOR_PROFILES, RULES, SECURITY, SEVERITIES, TEAM, WARNINGS, WEIGHTS, File, Repo
 from audit.dependencies import packages
 from audit.glpi import readiness
 from audit.glpi_security import worksheet
@@ -233,9 +233,16 @@ def run_rules(repo, security=False):
 
 
 def rate(results):
-    """The score of some results. Nothing with an open error is better than a C."""
+    """The score of some results. An open error or many warnings keep the grade down, however many rules pass."""
     score = share(results)
-    return min(score, 79) if any(r["status"] == "failed" and r["severity"] == "error" for r in results) else score
+    if score is None:
+        return None
+    open_rules = Counter(r["severity"] for r in results if r["status"] == "failed")
+    if open_rules["error"] >= 3:
+        return min(score, 69)
+    if open_rules["error"] or open_rules["warning"] > WARNINGS["B"]:
+        return min(score, 79)
+    return min(score, 89) if open_rules["warning"] > WARNINGS["A"] else score
 
 
 def verdict(report):
@@ -380,9 +387,9 @@ table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px 12p
 """
 
 
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 COLUMNS = {
-    "Grade": "A from 90 points, B from 80, C from 70, D from 60, F below. With an open error it is C at best.",
+    "Grade": "A from 90 points, B from 80, C from 70, D from 60, F below. More than 10 warnings: B at best. More than 20, or an error: C at best. Three errors: D at best.",
     "Score": "Share of the rules that passed, from 0 to 100. An error counts 10 times and a warning 3 times as much as an info.",
     "Security": "The same grade, but only for the rules about security.",
     "Errors": "Serious problems, for example a security hole or something that does not work. Fix these first.",
@@ -401,6 +408,7 @@ GROUPS = {
     "GLPI plugin security": "May this user do this, with this item, in this entity? Also secrets, links and output.",
     "Secrets and dangerous files": "Passwords, keys and tokens in the files, database dumps and programs.",
     "Git history": "Secrets in commit messages. With --deep also secrets and large files in all earlier commits.",
+    "Human readable": "Clear names, short conditions, useful comments and no leftovers of AI tools.",
     "Input and protection": "Input that reaches the database, the page, files or commands, and protection that is switched off.",
     "Python": "Common mistakes and security problems in Python code.",
     "GitHub Actions": "Automatic checks: do they exist, and are the workflows safe?",

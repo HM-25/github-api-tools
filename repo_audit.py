@@ -362,7 +362,7 @@ STYLE = """
 @media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--soft:#9198a1;--line:#3d444d;--card:#151b23;--error:#f85149;--warning:#d29922;--info:#58a6ff;--ok:#3fb950}}
 body{margin:0 auto;max-width:960px;padding:32px 20px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 h1{margin:0 0 8px;font-size:26px;line-height:1.3}h2{margin:40px 0 12px;font-size:19px}p{margin:6px 0}a{color:var(--info)}.soft{color:var(--soft)}
-table+section.repo{margin-top:56px}section.repo+section.repo{margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
+table+section.repo,section.repo+section.repo{margin-top:48px;padding-top:48px;border-top:2px solid var(--line)}
 .top{display:flex;gap:24px;align-items:center}.grade{font-size:52px;font-weight:700;line-height:1;min-width:64px;text-align:center}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px;margin-top:32px}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
@@ -371,9 +371,48 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;background:v
 summary b{font-weight:600}summary span{margin-left:8px;color:var(--soft);font-size:14px}details>div{padding:4px 16px 16px}
 ul{margin:12px 0 0;padding-left:20px}li{font:13px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .error{border-left:4px solid var(--error)}.warning{border-left:4px solid var(--warning)}.info{border-left:4px solid var(--info)}
-table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}td:first-child{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}td:first-child{overflow-wrap:anywhere}tr:last-child td{border-bottom:0}
+.tip{position:relative;cursor:help}.tip small{position:absolute;z-index:1;top:100%;left:0;box-sizing:border-box;width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);box-shadow:0 6px 18px #0005;font:400 13px/1.5 system-ui,sans-serif;visibility:hidden;pointer-events:none}
+.tip:hover small,.tip:focus small{visibility:visible}.groups .tip small{width:100%;margin-top:6px}tr .tip:nth-child(n+4) small{left:auto;right:0}
 @media(max-width:640px){td,th{padding:8px 5px;font-size:13px}.top{gap:12px}.grade{font-size:40px;min-width:48px}}
 """
+
+
+COLUMNS = {
+    "Grade": "A from 90 points, B from 80, C from 70, D from 60, F below. With an open error it is C at best.",
+    "Score": "Share of the rules that passed, from 0 to 100. An error counts 10 times and a warning 3 times as much as an info.",
+    "Security": "The same grade, but only for the rules about security.",
+    "Errors": "Serious problems, for example a security hole or something that does not work. Fix these first.",
+    "Warnings": "Should be fixed, or have a good reason to stay.",
+    "Info": "Nice to have. Small things that make the project better.",
+}
+GROUPS = {
+    "Code standards": "Tests, a linter, long files and lines, forgotten debug code and risky functions.",
+    "Dependencies": "Packages of others: known vulnerabilities, fixed versions and a safe source.",
+    "Files": "Settings files such as .gitignore, and files that do not belong in the repository.",
+    "GitHub community": "README, licence, security policy, contributing guide and the page of the repository.",
+    "Repository and history": "Branch protection, security features, releases, commits and open pull requests on GitHub.",
+    "GLPI plugin": "Supported GLPI versions, ready for GLPI 11 and 12, and how GLPI wants a plugin to be built.",
+    "WordPress plugin": "Protected forms, rights, safe database calls and version numbers.",
+    "Code structure": "Functions that are too long or complex, copied code and hidden errors.",
+    "GLPI plugin security": "May this user do this, with this item, in this entity? Also secrets, links and output.",
+    "Secrets and dangerous files": "Passwords, keys and tokens in the files, database dumps and programs.",
+    "Git history": "Secrets in commit messages. With --deep also secrets and large files in all earlier commits.",
+    "Input and protection": "Input that reaches the database, the page, files or commands, and protection that is switched off.",
+    "Python": "Common mistakes and security problems in Python code.",
+    "GitHub Actions": "Automatic checks: do they exist, and are the workflows safe?",
+}
+
+
+def tip(text):
+    return f'<small role="tooltip">{html.escape(text)}</small>'
+
+
+def group_tip(report, group):
+    """What the group checks, and how many of its rules passed."""
+    results = [r["status"] for r in report["results"] if r["group"] == group and r["status"] in ("passed", "failed")]
+    counted = f"{results.count('passed')} of {len(results)} rules passed." if results else "n/a: nothing to check here."
+    return tip(f"{GROUPS.get(group, '')} {counted}".strip())
 
 
 def render_html(reports):
@@ -382,10 +421,11 @@ def render_html(reports):
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">', '<meta name="viewport" content="width=device-width">',
            "<title>Repository audit</title>", f"<style>{STYLE}</style></head><body>"]
     if len(reports) > 1:
-        out.append("<h1>Repository audit</h1><table><tr><th>Repository<th>Grade<th>Score<th>Security<th>Errors<th>Warnings<th>Info</tr>")
+        out.append("<h1>Repository audit</h1><table><tr><th>Repository" + "".join(f'<th class="tip" tabindex="0">{c}{tip(text)}' for c, text in COLUMNS.items()) + "</tr>")
         for i, r in enumerate(reports):
-            numbers = "".join(f"<td>{len(failed(r, s))}" for s in SEVERITIES)
-            out.append(f'<tr><td><a href="#r{i}">{esc(r["repo"])}</a><td>{r["grade"]}<td>{r["score"]}<td>{grade(r["security"])}{numbers}</tr>')
+            values = [r["grade"], r["score"], grade(r["security"]), *(len(failed(r, s)) for s in SEVERITIES)]
+            cells = "".join(f'<td class="tip">{v}{tip(text)}' for v, text in zip(values, COLUMNS.values()))
+            out.append(f'<tr><td><a href="#r{i}">{esc(r["repo"])}</a>{cells}</tr>')
         out.append("</table>")
     for i, r in enumerate(reports):
         more = "".join(f"<p>{line}</p>" for line in (glpi_line(r) and f"<b>{esc(glpi_line(r))}</b>", progress(r) and esc(progress(r))) if line)
@@ -394,7 +434,7 @@ def render_html(reports):
                    f'<p>{esc(verdict(r))}</p><p class="soft">{counts(r)}</p>{more}</div></div><div class="groups">')
         for group, score in r["groups"].items():
             text = "n/a" if score is None else f"{score}%"
-            out.append(f'<div><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div></div>')
+            out.append(f'<div class="tip" tabindex="0"><span>{esc(group)}<b>{text}</b></span><div class="bar"><i style="width:{score or 0}%"></i></div>{group_tip(r, group)}</div>')
         out.append("</div>")
         for severity, heading in zip(SEVERITIES, ("Errors: fix these first", "Warnings", "Info: nice to have")):
             rules = failed(r, severity)

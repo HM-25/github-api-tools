@@ -185,7 +185,7 @@ def glpi_leftovers(repo):
     return found
 
 
-@rule("glpi-deprecated", GLPI, "info", "Uses nothing that GLPI wants to remove", "It still works, but expect it to be gone in a later version.")
+@rule("glpi-deprecated", GLPI, "warning", "Uses nothing that GLPI wants to remove", "It still works, but expect it to be gone in a later version.")
 def glpi_deprecated(repo):
     if not glpi(repo):
         return None

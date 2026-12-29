@@ -85,8 +85,8 @@ protection("debug-mode", "warning", "Debug mode is off", "Switch it on only on y
            r"|\bAPP_DEBUG\s*[=:]\s*[\"']?true|\.run\([^)]*debug\s*=\s*True|^\s*DEBUG\s*=\s*True\b")
 protection("open-cors", "warning", "Other websites may not read everything", "Name the websites that may, instead of *.",
            ["php", *SCRIPTS, "py", "java", "cs", "go", "yml", "yaml"], r"(?i)Access-Control-Allow-Origin[\"']?\s*[:,=]\s*[\"']?\s*\*")
-protection("twig-raw", "info", "Twig: output is escaped", "Remove |raw, or clean the HTML before it reaches the template.", ["twig"], r"\|\s*raw\b")
-protection("script-integrity", "info", "HTML: scripts of others are fixed with a checksum", "Add integrity=\"sha384-...\" and crossorigin.",
+protection("twig-raw", "warning", "Twig: output is escaped", "Remove |raw, or clean the HTML before it reaches the template.", ["twig"], r"\|\s*raw\b")
+protection("script-integrity", "warning", "HTML: scripts of others are fixed with a checksum", "Add integrity=\"sha384-...\" and crossorigin.",
            ["html", "htm", "twig", "php"], r"(?i)<script\b[^>]*\bsrc\s*=\s*[\"'](https?:)?//(?![^\"']*(localhost|\{))", unless=r"(?i)integrity\s*=")
 protection("open-network", "warning", "Servers are not open to the whole internet", "Name the addresses that may connect.",
            ["tf"], r"cidr_blocks\s*=\s*\[[^\]]*\"(0\.0\.0\.0/0|::/0)\"")
@@ -96,7 +96,7 @@ protection("docker-secrets", "error", "Docker: no passwords in the image", "Pass
            ["dockerfile"], r"(?i)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)\w*[ =]\s*[\"']?[^\s\"'$]{6,}", unless=r"(?i)change|example|_FILE\b|/run/")
 
 
-@rule("web-storage-tokens", GROUP, "info", "JavaScript: no tokens in browser storage", "Use a cookie with HttpOnly, scripts cannot read it.")
+@rule("web-storage-tokens", GROUP, "warning", "JavaScript: no tokens in browser storage", "Use a cookie with HttpOnly, scripts cannot read it.")
 def web_storage(repo):
     paths = repo.texts(*SCRIPTS, tests=False)
     return list(repo.grep(r"(?i)(local|session)Storage\.setItem\([^)]*(token|jwt|passw|secret)", paths, strings=True)) if paths else None

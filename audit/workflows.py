@@ -111,7 +111,7 @@ def pinned_github_actions(repo):
             if not re.fullmatch(r"[0-9a-f]{40}", ref)] if own else None
 
 
-@rule("workflow-timeout", GROUP, "info", "Jobs have a time limit", "Add timeout-minutes, the default is 6 hours.")
+@rule("workflow-timeout", GROUP, "warning", "Jobs have a time limit", "Add timeout-minutes, the default is 6 hours.")
 def workflow_timeout(repo):
     paths = [p for p in workflows(repo) if "runs-on:" in repo.text(p)]
     return [Finding("", p) for p in paths if "timeout-minutes:" not in repo.text(p)] if paths else None

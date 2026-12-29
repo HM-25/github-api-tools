@@ -107,7 +107,7 @@ def lock_file(repo):
     return found if seen else None
 
 
-@rule("loose-versions", GROUP, "info", "Versions are not left open", "Name a version, for example ==2.1.0 or ^2.1.")
+@rule("loose-versions", GROUP, "warning", "Versions are not left open", "Name a version, for example ==2.1.0 or ^2.1.")
 def loose_versions(repo):
     found, seen = [], False
     for path in repo.texts("txt", "json"):
@@ -123,7 +123,7 @@ def loose_versions(repo):
     return found if seen else None
 
 
-@rule("install-scripts", GROUP, "info", "npm runs no code during installation", "Move it to a normal script. Attackers use these hooks, many people block them.")
+@rule("install-scripts", GROUP, "warning", "npm runs no code during installation", "Move it to a normal script. Attackers use these hooks, many people block them.")
 def install_scripts(repo):
     path = repo.lower.get("package.json")
     text = repo.text(path) if path else None

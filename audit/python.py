@@ -149,7 +149,7 @@ def complexity(repo):
     return found
 
 
-@rule("py-function-length", GROUP, "info", "Functions are not too long", "Split the function by step.")
+@rule("py-function-length", GROUP, "warning", "Functions are not too long", "Split the function by step.")
 def function_length(repo):
     limit = repo.limits["function_lines"]
     return [Finding(f"{n.name}: {n.end_lineno - n.lineno + 1} lines", p, n.lineno) for p, n in nodes(repo, FUNCTIONS, False)
@@ -178,13 +178,13 @@ def open_encoding(call):
     return None if binary or any(k.arg in ("encoding", None) for k in call.keywords) else ""
 
 
-@python_rule("py-weak-hash", "info", "No md5 or sha1", "Use sha256, or say usedforsecurity=False.", ast.Call, tests=False)
+@python_rule("py-weak-hash", "warning", "No md5 or sha1", "Use sha256, or say usedforsecurity=False.", ast.Call, tests=False)
 def weak_hash(call):
     weak = dotted(call.func) in ("hashlib.md5", "hashlib.sha1")
     return dotted(call.func) if weak and not any(k.arg == "usedforsecurity" for k in call.keywords) else None
 
 
-@rule("py-unused-imports", GROUP, "info", "No unused imports", "Remove them.")
+@rule("py-unused-imports", GROUP, "warning", "No unused imports", "Remove them.")
 def unused_imports(repo):
     paths = [p for p in repo.texts("py") if not p.endswith("__init__.py")]
     passed_on = {((n.module or "").rsplit(".", 1)[-1], a.name) for _, n in nodes(repo, ast.ImportFrom) for a in n.names}
@@ -211,7 +211,7 @@ def docstrings(repo):
     return [Finding("", p) for p, t in trees if not ast.get_docstring(t)] if trees else None
 
 
-@rule("py-names", GROUP, "info", "Names follow PEP 8", "Use snake_case for functions and CapWords for classes.")
+@rule("py-names", GROUP, "warning", "Names follow PEP 8", "Use snake_case for functions and CapWords for classes.")
 def names(repo):
     if not repo.texts("py", tests=False):
         return None

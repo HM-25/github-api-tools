@@ -192,7 +192,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 
 ## repo_audit.py
 
-`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 194 rules:
+`repo_health.py` asks whether the basics exist. This one opens every file and goes as far as it can, with 208 rules:
 
 | Area | Examples |
 |---|---|
@@ -208,6 +208,7 @@ It needs 2 to 4 requests per repository, plus up to 4 per account for shared fil
 | Input and protection | PHP input followed through variables into SQL, HTML, files, shell and redirects, certificates that are not checked, weak random numbers, debug mode |
 | Git history | keys and credential files that were deleted, but are still in earlier commits (with `--deep`) |
 | GLPI plugin | ready for GLPI 11 and 12, deprecated calls, leftovers, required functions, supported versions, rights check on every page, same version everywhere, classes in `src/`, HTML from Twig templates, every text can be translated |
+| Human readable | leftovers of AI chats, credits for AI tools, comments that repeat the code, names that say nothing, nested `?:`, long conditions, emoji and pasted characters |
 | GLPI plugin security | writes without a check, private notes, other entities, links that change data, addresses and classes from the input, plain text passwords |
 | WordPress plugin | nonces, rights checks, prepared database calls, same version everywhere |
 
@@ -281,7 +282,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: HM-25/glpi-plugin-audit@1.3.0
+      - uses: HM-25/glpi-plugin-audit@1.4.0
         with:
           security-tab: true
           fail-on: error
@@ -298,7 +299,7 @@ The report is on the summary page of the run. Findings without a file, such as a
 
 ### Score and own rules
 
-**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. With an open error the best grade is a C. The 93 rules about security also get a grade of their own.
+**Score:** the share of the rules that apply and pass, where an error weighs 10, a warning 3 and an info 1. A is 90 and up, B 80, C 70, D 60. Whatever the score: more than 10 warnings give a B at best, more than 20 or an open error a C, and three errors a D. The numbers count rules, not lines. The 93 rules about security also get a grade of their own.
 
 **Own rules:** put a `.repo-audit.json` in the repository, or pass a file with `--rules`:
 

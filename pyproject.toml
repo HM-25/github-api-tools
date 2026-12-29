@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glpi-plugin-audit"
-version = "1.2.0"
+version = "1.3.0"
 description = "Checks if a GLPI plugin is ready for GLPI 11 and 12, and audits its security, code and repository"
 readme = "README.md"
 requires-python = ">=3.10"

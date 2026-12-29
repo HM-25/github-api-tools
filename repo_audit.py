@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import time
 import tempfile
 import traceback
 import urllib.error
@@ -372,12 +373,14 @@ summary b{font-weight:600}summary span{margin-left:8px;color:var(--soft);font-si
 ul{margin:12px 0 0;padding-left:20px}li{font:13px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .error{border-left:4px solid var(--error)}.warning{border-left:4px solid var(--warning)}.info{border-left:4px solid var(--info)}
 table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}td:first-child{overflow-wrap:anywhere}tr:last-child td{border-bottom:0}
+.stopped{margin:0 0 32px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--warning);border-radius:6px;background:var(--card)}footer{margin-top:48px;font-size:14px}
 .tip{position:relative;cursor:help}.tip small{position:absolute;z-index:1;top:100%;left:0;box-sizing:border-box;width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);box-shadow:0 6px 18px #0005;font:400 13px/1.5 system-ui,sans-serif;visibility:hidden;pointer-events:none}
 .tip:hover small,.tip:focus small{visibility:visible}.groups .tip small{width:100%;margin-top:6px}tr .tip:nth-child(n+4) small{left:auto;right:0}
 @media(max-width:640px){td,th{padding:8px 5px;font-size:13px}.top{gap:12px}.grade{font-size:40px;min-width:48px}}
 """
 
 
+VERSION = "1.3.1"
 COLUMNS = {
     "Grade": "A from 90 points, B from 80, C from 70, D from 60, F below. With an open error it is C at best.",
     "Score": "Share of the rules that passed, from 0 to 100. An error counts 10 times and a warning 3 times as much as an info.",
@@ -415,11 +418,14 @@ def group_tip(report, group):
     return tip(f"{GROUPS.get(group, '')} {counted}".strip())
 
 
-def render_html(reports):
+def render_html(reports, stopped=""):
     """One page that works without a network: no scripts, fonts or images from elsewhere."""
     esc = html.escape
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">', '<meta name="viewport" content="width=device-width">',
            "<title>Repository audit</title>", f"<style>{STYLE}</style></head><body>"]
+    made = f'<p class="soft">Made on {time.strftime("%d %B %Y at %H:%M")} with glpi-plugin-audit {VERSION}</p>'
+    if stopped:
+        out.append(f'<p class="stopped"><b>{"This report is not complete" if reports else "The scan was stopped, there is no new report"}</b><br>{esc(stopped)}</p>')
     if len(reports) > 1:
         out.append("<h1>Repository audit</h1><table><tr><th>Repository" + "".join(f'<th class="tip" tabindex="0">{c}{tip(text)}' for c, text in COLUMNS.items()) + "</tr>")
         for i, r in enumerate(reports):
@@ -454,7 +460,7 @@ def render_html(reports):
                 titles = "".join(f"<li>{esc(x['title'])}" for x in rules)
                 out.append(f"<h2>{heading} ({len(rules)})</h2><details><summary>Show the rules</summary><div><ul>{titles}</ul></div></details>")
         out.append("</section>")
-    return "\n".join(out) + "\n</body></html>\n"
+    return "\n".join(out) + f"\n<footer>{made}</footer>\n</body></html>\n"
 
 
 def render_overview(reports):
@@ -489,6 +495,13 @@ def write(path, text):
     except OSError as e:
         sys.exit(f"Cannot write {path}: {e}")
     print(f"\nReport written to {path}", file=sys.stderr)
+
+
+def give_up(path, reason):
+    """Stop without a result. The page says why, so that nobody takes an older report for the new one."""
+    if path:
+        write(path, render_html([], str(reason)))
+    sys.exit(str(reason))
 
 
 def load_rules(path):
@@ -553,6 +566,8 @@ def main():
     except (OSError, ValueError, TypeError) as e:
         p.error(f"cannot compare with {args.compare}: {e}")
 
+    stopped = ""
+
     def audit_one(repo):
         if args.solo:
             repo.disabled |= TEAM
@@ -566,15 +581,19 @@ def main():
         reports = [audit_one(read_folder(args.path, config, args.deep))]
     else:
         token, cache, reports = os.environ.get("GITHUB_TOKEN"), {}, []
-        infos = repositories(args.target, token, args.include_forks, args.include_archived)
+        try:
+            infos = repositories(args.target, token, args.include_forks, args.include_archived)
+        except SystemExit as e:
+            give_up(args.html, e)
         for number, info in enumerate(infos, 1):
             print(f"Checking {info['full_name']} ({number} of {len(infos)})", file=sys.stderr)
             try:
                 reports.append(audit_one(collect(info, token, config, cache, args.deep)))
             except SystemExit as e:  # for example the rate limit: show what is finished
                 if not reports:
-                    raise
-                print(f"{e}\nStopped after {len(reports)} of {len(infos)} repositories, the rest is not in this report.", file=sys.stderr)
+                    give_up(args.html, e)
+                stopped = f"{e}. Stopped after {len(reports)} of {len(infos)} repositories, the rest is not in this report."
+                print(stopped, file=sys.stderr)
                 break
         reports.sort(key=lambda r: (r["score"] is None, r["score"], r["repo"].lower()))
     if not reports:
@@ -591,7 +610,7 @@ def main():
             print(render_overview(reports) + "\n")
         print(("\n\n" + "=" * 70 + "\n\n").join(render_text(r, shown, args.all) for r in reports))
     if args.html:
-        write(args.html, render_html(reports))
+        write(args.html, render_html(reports, stopped))
     if args.sarif:
         write(args.sarif, json.dumps(render_sarif(reports[0]), indent=2))
     if args.fail_on and any(failed(r, s) for r in reports for s in SEVERITIES[:SEVERITIES.index(args.fail_on) + 1]):

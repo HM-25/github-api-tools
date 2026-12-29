@@ -281,7 +281,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: HM-25/glpi-plugin-audit@1.3.0
+      - uses: HM-25/glpi-plugin-audit@1.3.1
         with:
           security-tab: true
           fail-on: error
